@@ -1,24 +1,38 @@
-# FLOCK.md
+# FLOCK.md for superpowers
 
-A document-first project handoff for humans and interchangeable coding agents.
-The project owns its requirements, decisions, checkpoint and evidence. No memory
-server, vector database, agent SDK or cloud account is required.
+**Version 1.0.0.** A personal fork of the Flock documentation standard, made to
+be used together with the [superpowers](https://github.com/obra/superpowers)
+skills kit. superpowers runs the process: it brainstorms a design, writes a
+plan, executes it task by task and reviews the result. Flock keeps the record:
+the approved scope, the round list, the evidence, and the one checkpoint a fresh
+agent resumes from. A read-only checker and a Git commit gate refuse a commit
+that contradicts that record.
 
-**Base: Flock 0.3 draft. Optional extension: Handoff v1 draft.**
-Core and Flow remain available without the handoff extension.
+The kit is used exactly as published; every adaptation lives on the Flock side,
+in the Docs Map, the instruction section, one checker option and the commit
+hook. No memory server, vector database, agent SDK or cloud account is
+required.
+
+Repository version 1.0.0 contains the base standard Flock 0.3 draft and its
+Handoff v1 draft extension; those are specification versions, declared in each
+project's FLOCK.md, and are versioned apart from this repository. Core, Flow
+and Handoff can still be used without superpowers, but this fork is developed
+and tested for the pairing.
 
 ## Start here
 
 | Need | Read |
 |---|---|
+| Set up a project that runs superpowers with Flock as the record | [superpowers guide](docs/SUPERPOWERS.md) |
+| Apply both to a project step by step, with every workflow and skill explained (Vietnamese, HTML) | [Vibe-coding guide](docs/vibe-coding-guide.html) |
+| See a feature recorded in the document shapes of the superpowers skills | [superpowers example](examples/superpowers/README.md) |
+| Copy the instruction section and the FLOCK.md for the pairing | [AGENTS_SUPERPOWERS.md](spec/templates/AGENTS_SUPERPOWERS.md), [FLOCK_SUPERPOWERS.md](spec/templates/FLOCK_SUPERPOWERS.md) |
+| Keep agents from skipping the checkpoint | [Enforcement guide](docs/ENFORCE.md) |
+| Run the checks and understand their limits | [Checker reference](docs/CHECKER.md) |
 | Understand Core / Flow | [Base specification](spec/SPEC.md) |
 | Continue work with a different agent | [Handoff v1](spec/HANDOFF.md) |
 | Adopt without moving existing documents | [Adoption guide](docs/ADOPT.md) |
 | See an unfinished feature with a real failing check | [Worked example](examples/handoff/README.md) |
-| Run the checks and understand their limits | [Checker reference](docs/CHECKER.md) |
-| Keep agents from skipping the checkpoint | [Enforcement guide](docs/ENFORCE.md) |
-| Run the superpowers skills with Flock as the record | [superpowers guide](docs/SUPERPOWERS.md) |
-| Apply both to a project step by step, with every workflow and skill explained (Vietnamese, HTML) | [Vibe-coding guide](docs/vibe-coding-guide.html) |
 | Test your actual agents with no old chat | [Fresh-agent drill](docs/HANDOFF-DRILL.md) |
 | Consult the previous adoption/migration prompts | [Preserved previous README](ADOPTION.md) |
 
