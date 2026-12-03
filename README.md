@@ -1,6 +1,6 @@
 # FLOCK.md for superpowers
 
-**Version 1.0.0.** A personal fork of the Flock documentation standard, made to
+**Version 1.0.1.** A personal fork of the Flock documentation standard, made to
 be used together with the [superpowers](https://github.com/obra/superpowers)
 skills kit. superpowers runs the process: it brainstorms a design, writes a
 plan, executes it task by task and reviews the result. Flock keeps the record:
@@ -13,7 +13,7 @@ in the Docs Map, the instruction section, one checker option and the commit
 hook. No memory server, vector database, agent SDK or cloud account is
 required.
 
-Repository version 1.0.0 contains the base standard Flock 0.3 draft and its
+Repository version 1.0.1 contains the base standard Flock 0.3 draft and its
 Handoff v1 draft extension; those are specification versions, declared in each
 project's FLOCK.md, and are versioned apart from this repository. Core, Flow
 and Handoff can still be used without superpowers, but this fork is developed
