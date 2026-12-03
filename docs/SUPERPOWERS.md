@@ -121,9 +121,12 @@ after the first of three tasks.
   reports, so State has to name the new branch before the first commit on it.
 - While verification is NOT-RUN there are no fingerprints, so the kit's
   code-only task commits pass; the hook only reminds that State is not staged.
-- The completion commit is compared with the commit its PASS record names. If
-  it differs from that commit in anything but documents, it is refused: code
-  cannot ride in with the record that says it was checked.
+- The completion commit is compared with the commit its PASS record names, when
+  that Code ref is a full SHA. If it differs from that commit in anything but
+  documents, it is refused: code cannot ride in with the record that says it
+  was checked. It is refused as well when a file the record fingerprints is
+  untracked, or differs in the working tree from what is staged, because the
+  hashes were taken from the working tree.
 - While State keeps pointing at a committed PASS record, a commit that changes
   anything but documents is refused, whether or not a fingerprint covers the
   file. That is why a later code change starts with a reopening record, which

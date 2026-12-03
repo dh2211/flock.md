@@ -230,7 +230,9 @@ After the final review and its fix pass, before the plan's workspace is deleted:
    `**Checks:**` names each command, what it reported, the commits of a repair
    made in step 3 with the review that read them, and every goal or decided
    behavior of the design that no check exercises. `**Code ref:**` is the
-   commit that was checked. For PASS add a `| File | SHA256 |` table with paths
+   commit that was checked, written as the full SHA that `git rev-parse HEAD`
+   printed then: never an abbreviation, `HEAD` or `working-tree`, which the
+   hook cannot compare. For PASS add a `| File | SHA256 |` table with paths
    relative to the worklog: every code, test and configuration file the branch
    added or changed and that still exists, and the design document, hashed
    last, after step 4. Never list the plan, the worklog, STATE or the roadmap:
@@ -244,7 +246,8 @@ After the final review and its fix pass, before the plan's workspace is deleted:
    what the owner has to decide.
 7. Run the handoff check while the feature is still selected, then commit. The
    commit holds these records and nothing else: the hook refuses a completion
-   commit that differs from the checked commit in any other file.
+   commit that differs from the checked commit (a full SHA) in any other file,
+   or whose fingerprinted files are untracked or differ from what is staged.
 
 ### Reopening a completed feature
 
