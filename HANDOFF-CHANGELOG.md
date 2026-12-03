@@ -571,3 +571,7 @@ every CRLF checkout that has no `eol=lf` attribute.
 - The feature that State selects is governed in git-state as in the checker,
   label or not, so its completion is committed as the document check read it.
   An unlabelled selected feature was completed with the roadmap unstaged.
+- The Vietnamese guide, docs/vibe-coding-guide.html, catches up with the fifth
+  review: the final verification asks for the Code ref as a full SHA, and the
+  refusal table lists fingerprinted files that are untracked or differ from what
+  is staged, and a completion whose documents are not staged as checked.
