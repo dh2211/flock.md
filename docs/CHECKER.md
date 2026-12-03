@@ -233,8 +233,8 @@ configuration, and also FLOCK.md, the instruction file and a README.
 
 | When | The commit is refused if |
 |---|---|
-| The committed State and the staged State point at the same verification section, and its committed Result is PASS | it changes anything but documents |
-| The staged State points at a PASS section, and either its Result becomes PASS in this commit or the committed State pointed elsewhere | a file its fingerprints name is not tracked by Git or differs in the working tree from what is staged, because the document check hashed the working tree; and, when its Code ref is a full SHA, that commit is neither HEAD nor one of its ancestors, or the staged snapshot differs from it in anything but documents |
+| The committed State and the staged State point at the same verification section, and its committed Result is PASS | it changes anything but documents, or it stages a file the section fingerprints otherwise than the working tree holds it |
+| The staged State points at a PASS section, and either its Result becomes PASS in this commit or the committed State pointed elsewhere | the staged snapshot does not hold the worklog State points at, State, the selected feature, its blueprint or the index as the document check read them in the working tree; a file its fingerprints name is not tracked by Git, is tracked in another letter case, or differs in the working tree from what is staged, because the document check hashed the working tree; and, when its Code ref is a full SHA, that commit is neither HEAD nor one of its ancestors, or the staged snapshot differs from it in anything but documents |
 | The Status of a governed feature becomes a Done label | the staged State does not select that feature, or the staged snapshot does not hold that feature, its blueprint, State, the worklog State points at or the index as the document check read them in the working tree |
 | A worklog section's committed Result is PASS | the section is changed, removed or renamed |
 | HEAD holds the State that the committed FLOCK.md declares | the staged snapshot holds no State: the file is removed or left out of the commit, a move is staged without the FLOCK.md that declares the new path, or FLOCK.md as staged declares none |
@@ -256,8 +256,8 @@ a note instead of the comparison with a commit, and the result line then does
 not say that the staged changes keep the record. Its fingerprinted files are
 still compared with what is staged. A governed feature is one that carries
 `**Handoff:** v1`, as committed or as staged, any feature under
-`**Governs:** all`, and the feature the staged State selects, which the
-document check governs while it is active: a label dropped by the commit that
+`**Governs:** all`, and the feature the committed or the staged State selects,
+which the document check governs while it is active: a label dropped by the commit that
 completes the feature does not release it.
 
 A feature document that Git pairs with a feature document removed by the same

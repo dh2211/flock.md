@@ -891,6 +891,42 @@ test('a new PASS claim is committed with its fingerprinted files as they were ha
   r.set('Base commit', r.commit(first)); r.write('src/import.mjs', code + '// later, not staged\n'); r.edit('docs/ROADMAP.md', '# Roadmap', '# Work index'); r.git('add', 'docs');
   r.expect(0, /the staged changes keep the verification record/);
 });
+test('a new PASS claim that completes nothing is committed as the document check read it', t => {
+  const r = repository(t); if (!r) return;
+  r.git('add', ...tracked); const first = r.commit(); r.set('Base commit', first);
+  // A stop for the owner: PASS with acceptance pending, so the feature does not become Done.
+  r.edit('docs/worklog/IMPORT.md', '**Result:** FAIL', '**Result:** PASS'); r.edit('docs/ROADMAP.md', '| Building |', '| Review |');
+  r.git('add', 'docs'); r.expect(0, /Git state: OK/);
+  // Staged, and then the working tree the document check reads was put back.
+  r.edit('docs/ROADMAP.md', '| Review |', '| Building |');
+  r.expect(1, /#verification-b2 records PASS, but the staged snapshot does not hold docs\/ROADMAP\.md as the document check read it\./);
+  r.edit('docs/ROADMAP.md', '| Building |', '| Review |');
+  r.edit('docs/worklog/IMPORT.md', '**Result:** PASS', '**Result:** FAIL');
+  r.expect(1, /records PASS, but the staged snapshot does not hold docs\/worklog\/IMPORT\.md as the document check read it\./);
+});
+test('under a standing PASS a fingerprinted document is committed as it was hashed', t => {
+  const r = repository(t); if (!r) return;
+  r.edit('docs/worklog/IMPORT.md', '**Result:** FAIL', '**Result:** PASS');
+  r.edit('docs/worklog/IMPORT.md', /(\| \[Parser\][^\n]*\n)$/, `$1| [Design](../feature/IMPORT.md) | ${digest} |\n`);
+  r.git('add', ...tracked); r.set('Base commit', r.commit());
+  r.edit('docs/feature/IMPORT.md', 'Reject duplicate rows.', 'Reject duplicate and empty rows.'); r.git('add', 'docs');
+  r.edit('docs/feature/IMPORT.md', 'Reject duplicate and empty rows.', 'Reject duplicate rows.');
+  r.expect(1, /#verification-b2 records PASS for files this commit would not hold as they were hashed: docs\/feature\/IMPORT\.md differs from the staged one\./);
+  // A document change staged as the working tree holds it is the document check's to judge.
+  r.git('add', 'docs'); r.edit('docs/ROADMAP.md', '# Roadmap', '# Work index'); r.git('add', 'docs');
+  r.expect(0, /the staged changes keep the verification record/);
+});
+test('fingerprints are compared however many files they name, and in the letter case Git tracks', t => {
+  const r = repository(t); if (!r) return;
+  r.git('add', ...tracked); r.set('Base commit', r.commit());
+  // Hundreds of long names exceed what one Windows command line holds.
+  const rows = Array.from({ length: 600 }, (_, i) => `| [Part](../../src/generated/a-rather-long-folder-name/component-${String(i).padStart(4, '0')}.mjs) | ${digest} |\n`).join('');
+  r.edit('docs/worklog/IMPORT.md', '**Result:** FAIL', '**Result:** PASS'); r.edit('docs/worklog/IMPORT.md', /$/, rows); r.git('add', 'docs');
+  r.expect(1, /src\/generated\/a-rather-long-folder-name\/component-0000\.mjs is not tracked by Git, .* and 595 more\./);
+  r.git('checkout', 'HEAD', '--', 'docs/worklog/IMPORT.md');
+  r.edit('docs/worklog/IMPORT.md', '**Result:** FAIL', '**Result:** PASS'); r.edit('docs/worklog/IMPORT.md', '../../src/import.mjs', '../../src/Import.mjs'); r.git('add', 'docs');
+  r.expect(1, /records PASS for files this commit would not hold as they were hashed: src\/Import\.mjs is tracked as src\/import\.mjs: write the path in the letter case Git tracks\./);
+});
 test('a record may name an earlier commit when only documents changed since', t => {
   const r = repository(t); if (!r) return;
   r.git('add', ...tracked); const first = r.commit();
@@ -987,6 +1023,9 @@ test('the feature State selects is governed while active, labelled or not', t =>
   r.edit('docs/ROADMAP.md', '| Done 2026-09-10 |', '| Building |'); r.git('add', 'docs/ROADMAP.md'); r.edit('docs/ROADMAP.md', '| Building |', '| Done 2026-09-10 |');
   assert.equal(exitCode(check(r.root, { handoff: true })), 0);
   r.expect(1, /does not hold docs\/ROADMAP\.md as the document check read it\./);
+  // Selected in HEAD, it stays governed in the commit that completes it and deselects it.
+  r.git('add', 'docs'); r.edit('docs/STATE.md', '**Feature:** [Import](feature/IMPORT.md)', '**Feature:** none'); r.git('add', 'docs');
+  r.expect(1, /docs\/feature\/IMPORT\.md: Status becomes Done 2026-09-10 in this commit while docs\/STATE\.md selects no feature\./);
 });
 test('a completion is committed as the document check read it', t => {
   const r = repository(t); if (!r) return;
