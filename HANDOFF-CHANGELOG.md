@@ -558,3 +558,16 @@ section now asks for the full SHA instead. Rejected for now: treating such a
 claim as naming HEAD, until real sessions show agents writing short SHAs anyway.
 Rejected: hashing the staged blobs of fingerprinted files, which would refuse
 every CRLF checkout that has no `eol=lf` attribute.
+
+## v1 draft - sixth review 2026-12-03
+
+- A path that resolves to the repository root with a closing slash, such as
+  `./` or `docs/../`, is refused like `.`: the Docs Map row is warned about and
+  not followed. It used to make the scan incomplete, exit 2, with a warning
+  that the location did not exist yet.
+- git-state finds the index where the checker does: the Index section's link,
+  or else the first `index` row of the Docs Map. Without an Index section, a
+  Done committed with the roadmap row left unstaged passed.
+- The feature that State selects is governed in git-state as in the checker,
+  label or not, so its completion is committed as the document check read it.
+  An unlabelled selected feature was completed with the roadmap unstaged.

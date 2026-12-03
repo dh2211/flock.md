@@ -33,9 +33,9 @@ export function localRef(from, raw, { literal = false } = {}) {
     try { path = decodeURIComponent(pathname).replaceAll('\\', '/'); anchor = decodeURIComponent(fragment.join('#')); } catch { return undefined; }
   }
   if (!path || /[\x00-\x1f\x7f:]/.test(path) || path.startsWith('/')) return undefined;
-  const rel = posix.normalize(posix.join(posix.dirname(from), path));
+  const rel = posix.normalize(posix.join(posix.dirname(from), path)).replace(/\/$/, '');
   if (rel === '..' || rel.startsWith('../') || rel === '.' || rel.split('/').some(hidden)) return undefined;
-  return { path: rel.replace(/\/$/, ''), anchor };
+  return { path: rel, anchor };
 }
 
 /**

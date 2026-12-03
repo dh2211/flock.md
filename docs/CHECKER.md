@@ -255,9 +255,10 @@ full commit SHA, such as `working-tree`, an abbreviation or a branch name, gets
 a note instead of the comparison with a commit, and the result line then does
 not say that the staged changes keep the record. Its fingerprinted files are
 still compared with what is staged. A governed feature is one that carries
-`**Handoff:** v1`, as committed or as staged, or any feature under
-`**Governs:** all`: a label dropped by the commit that completes the feature
-does not release it.
+`**Handoff:** v1`, as committed or as staged, any feature under
+`**Governs:** all`, and the feature the staged State selects, which the
+document check governs while it is active: a label dropped by the commit that
+completes the feature does not release it.
 
 A feature document that Git pairs with a feature document removed by the same
 commit was moved: it counts as becoming Done only if the removed one was not

@@ -247,7 +247,9 @@ function stagedRecord(git, { flock, config, head, fs }) {
   try { located = mapped.map(row => ({ kind: row.kind, covers: locationTest(row.ref.path) })); }
   catch (e) { return unreadable(`Docs Map: ${e.message}`); }
   const ofKind = kind => path => located.some(row => row.kind === kind && row.covers(path));
-  const index = localRef('FLOCK.md', links(section(flock, 'Index', 2))[0])?.path;
+  // The index the checker reads: the Index section's link, or else the Docs Map's first index row.
+  const indexLink = links(section(flock, 'Index', 2))[0];
+  const index = indexLink ? localRef('FLOCK.md', indexLink)?.path : mapped.find(row => row.kind === 'index')?.ref.path;
   // A location in another letter case than Git tracks is read by a file system
   // that ignores case, while no path Git lists matches it: its documents would
   // count as product, and the rows below would never see them. A glob is
@@ -351,14 +353,14 @@ function stagedRecord(git, { flock, config, head, fs }) {
   const arrives = features.some(path => !texts.has(`HEAD:${path}`) && complete(texts.get(`:0:${path}`)));
   const movedFrom = arrives ? git.moved('HEAD') : new Map();
   if (!movedFrom) return unreadable('Git could not pair the staged documents with the ones this commit removes');
-  // A feature HEAD governs stays governed in the commit that completes it.
+  // A feature HEAD governs stays governed in the commit that completes it, and the one State selects is governed while active.
   const governed = text => governsAll || plain(labels(text ?? '').values.Handoff) === 'v1';
   // The same text, whichever line endings the working tree uses.
   const same = (a, b) => a !== undefined && b !== undefined && a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n');
   for (const path of features) {
     const text = texts.get(`:0:${path}`), before = texts.get(`HEAD:${movedFrom.get(path) ?? path}`);
     if (text === undefined || !complete(text) || complete(before)) continue;
-    if (!governed(text) && !governed(before)) continue;
+    if (now.feature !== path && !governed(text) && !governed(before)) continue;
     const feature = labels(text).values;
     if (now.feature !== path) { issues.push(`${path}: Status becomes ${plain(feature.Status)} in this commit while ${stagedPath ?? "the staged snapshot"} selects ${now.feature ?? 'no feature'}. A feature is completed while State selects it, so that its evidence is compared with the current files.`); continue; }
     // The document check read the working tree: the completion it passed is the one committed.

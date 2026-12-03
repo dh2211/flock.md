@@ -130,6 +130,14 @@ test('a fingerprint written as text names the file as it is, and only a link is 
 });
 test('symlink FLOCK is rejected before reading', t => { const f = fixture(t, false); const o = fixture(t); try { symlinkSync(join(o.root, 'FLOCK.md'), join(f.root, 'FLOCK.md')); } catch (e) { if (['EPERM', 'EACCES'].includes(e.code)) { t.skip('symlink permission unavailable'); return; } throw e; } assert.equal(exitCode(f.run()), 2); });
 test('unsafe and percent-encoded paths are rejected', () => { for (const p of ['../../outside.md', '%2Fetc/passwd', '%2e%2e/%2e%2e/secret', 'C:/secret', 'https://host/file', '%00bad', '..%5c..%5csecret', 'file:stream']) assert.equal(localRef('docs/A.md', p), undefined); });
+test('the repository root is no location, with or without a closing slash', t => {
+  for (const p of ['.', './', 'docs/../']) assert.equal(localRef('FLOCK.md', p), undefined, p);
+  const f = fixture(t);
+  f.edit('FLOCK.md', '| index | docs/ROADMAP.md |', '| notes | ./ | Why? |\n| index | docs/ROADMAP.md |');
+  const r = f.run();
+  assert.deepEqual(r.errors, []);
+  assert(includes(r.warnings, 'outside the repository or invalid path; not followed: ./'));
+});
 test('legitimate parent-relative link stays within repo', () => { assert.equal(localRef('docs/feature/A.md', '../blueprint/A.md').path, 'docs/blueprint/A.md'); });
 test('code fence and comment labels never count', () => { assert.deepEqual(labels('# Title\n```md\n**Status:** Done\n```\n<!--\n**Status:** Done\n-->\n**Status:** Building').values, { Status: 'Building' }); });
 test('malformed fence close does not expose example metadata', () => { assert.deepEqual(labels('# Title\n```md\n```not-a-close\n**Status:** Done\n```').values, {}); });
@@ -954,6 +962,31 @@ test('a feature becomes Done only in a commit whose State selects it', t => {
   r.expect(1, /Status becomes Done 2026-09-10/);
   r.edit('docs/feature/IMPORT.md', '**Handoff:** `v1`\n', ''); r.git('add', 'docs'); r.expect(0, /Git state: OK/);
   r.edit('FLOCK.md', '**Done labels:** `Done`', '**Done labels:** `Done`\n**Governs:** All'); r.expect(1, /Status becomes Done 2026-09-10/);
+});
+test('a completion holds the index that only the Docs Map declares', t => {
+  const r = repository(t); if (!r) return;
+  r.edit('FLOCK.md', '## Index\n\n[Roadmap](docs/ROADMAP.md)\n\n', '');
+  r.git('add', ...tracked); r.set('Base commit', r.commit());
+  const completed = done(t), copy = p => r.write(p, readFileSync(join(completed.root, p)));
+  ['docs/feature/IMPORT.md', 'docs/ROADMAP.md', 'docs/blueprint/IMPORT.md', 'docs/worklog/IMPORT.md'].forEach(copy); r.git('add', 'docs');
+  r.expect(0, /Git state: OK/);
+  // The roadmap is staged at Building while the working tree, which the document check passed, says Done.
+  r.edit('docs/ROADMAP.md', '| Done 2026-09-10 |', '| Building |'); r.git('add', 'docs/ROADMAP.md'); r.edit('docs/ROADMAP.md', '| Building |', '| Done 2026-09-10 |');
+  assert.equal(exitCode(check(r.root, { handoff: true })), 0);
+  r.expect(1, /does not hold docs\/ROADMAP\.md as the document check read it\./);
+});
+test('the feature State selects is governed while active, labelled or not', t => {
+  const r = repository(t); if (!r) return;
+  r.edit('docs/feature/IMPORT.md', '**Handoff:** v1\n', '');
+  r.git('add', ...tracked); r.set('Base commit', r.commit());
+  const completed = done(t), copy = p => r.write(p, readFileSync(join(completed.root, p)));
+  ['docs/feature/IMPORT.md', 'docs/ROADMAP.md', 'docs/blueprint/IMPORT.md', 'docs/worklog/IMPORT.md'].forEach(copy);
+  r.edit('docs/feature/IMPORT.md', '**Handoff:** v1\n', ''); r.git('add', 'docs');
+  r.expect(0, /Git state: OK/);
+  // The roadmap is staged at Building while the working tree, which the document check passed, says Done.
+  r.edit('docs/ROADMAP.md', '| Done 2026-09-10 |', '| Building |'); r.git('add', 'docs/ROADMAP.md'); r.edit('docs/ROADMAP.md', '| Building |', '| Done 2026-09-10 |');
+  assert.equal(exitCode(check(r.root, { handoff: true })), 0);
+  r.expect(1, /does not hold docs\/ROADMAP\.md as the document check read it\./);
 });
 test('a completion is committed as the document check read it', t => {
   const r = repository(t); if (!r) return;
