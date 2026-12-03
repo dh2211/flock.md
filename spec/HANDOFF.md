@@ -1,6 +1,6 @@
 # Flock Handoff Extension
 
-**Version:** v1 draft (2026-09-10)
+**Version:** v1 draft (2026-09-10, revised 2026-12-03; see [changes](../HANDOFF-CHANGELOG.md))
 **Base:** [Flock 0.3 Core / Flow](SPEC.md)
 
 Optional contract for one person switching sequentially between coding agents.
@@ -25,9 +25,9 @@ authorization and dated supersession. File modification time is not authority.
 
 ## 2. Opt in without backfilling
 
-Keep the base declaration `flock: 0.3 | profile: flow`. Add exactly one `state` row
-to the existing Docs Map, pointing to the checkpoint actually used, and exactly
-one level-two Handoff section:
+Keep the existing base declaration, for example `flock: 0.3 · profile: flow`; its
+separator may be `·` or `|`. Add exactly one `state` row to the existing Docs Map,
+pointing to the checkpoint actually used, and exactly one level-two Handoff section:
 
 ```markdown
 ## Handoff
@@ -37,10 +37,21 @@ one level-two Handoff section:
 ```
 
 Done labels explicitly lists one or more already declared status labels in
-backticks. House vocabulary stays intact. Review and Blocked are recommended for
+backticks. A Done label that Status Labels declares only with a date
+placeholder, as in `Done <date>` or `Done <YYYY-MM-DD>`, MUST carry the real
+completion date on a governed feature.
+House vocabulary stays intact. Review and Blocked are recommended for
 new adoptions, not forced renames. New governed features carry `**Handoff:** v1`.
 The feature selected in State is governed while active as well. Completed legacy
 work without this label need not acquire new evidence retroactively.
+
+A repository in which every feature is governed MAY say so once instead of
+labelling each document, by adding `**Governs:** all` to the Handoff section.
+Every document in the mapped feature locations is then assessed, with or without
+its own label, so a new document cannot pass unassessed for lack of one. That
+includes completed work: use it where every feature is meant to meet this
+contract, such as a project that starts with it. `all` is the only defined
+value; any other value is reported, not ignored.
 
 Run `--handoff` to select these checks. Unknown extension versions are reported as
 unassessed, not silently rewritten. The extension requires exactly one machine-
@@ -128,6 +139,11 @@ While the feature is still selected in State, completion requires:
 
 Run the selected handoff check before clearing State or selecting another feature.
 The checker has no transition database and cannot prove this step was performed.
+Where the commit hook is installed, its
+[comparison of staged changes](../docs/CHECKER.md#comparing-staged-changes-with-the-verification-record)
+covers part of that gap, within the limits listed there: it refuses a commit in
+which a governed feature becomes Done while State does not select it, and one
+that edits a committed PASS record.
 A closed round may stay selected during Review; Next action explains what remains.
 
 ### Historical evidence is not a live health check
@@ -137,7 +153,8 @@ The checker validates their links, status, completed rounds and evidence shape,
 but does not compare old file hashes with today's code. It prints an explicit
 historical-only note. Later edits must not force anyone to rewrite old evidence.
 Select the feature again to check its current files; append a new verification if
-retested. An archived Done label never certifies the current whole product.
+retested, and point State at a new section when the product changed since the
+record it would select. An archived Done label never certifies the current whole product.
 
 ## 6. Adoption and compatibility
 

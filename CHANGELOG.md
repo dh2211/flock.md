@@ -206,6 +206,17 @@ Theme: name the chain. Nothing structural changes; 0.2 adoptions remain conformi
   enforcing, so a repository writing its first `Target:` line does not need a rename
   pass to learn it. The `FEATURE.md` template's placeholder says "the short code
   alone" accordingly.
+- §3.4: a commit that the repository's instruction file authorizes in advance is not
+  a commit "on its own" (this fork, decided 2026-12-02). An agent working under such
+  an instruction MAY commit the results of a transition, and the §3.5 check-off
+  inherits the same exception; the rule against overwriting an existing file is
+  unchanged. Found by pairing the standard with a process kit whose skills commit the
+  design document and every task: read literally, the old sentence put each of those
+  commits outside the standard even where the owner had asked for them in writing.
+  Rejected: dropping the commit rule (a tool nobody authorized must still leave its
+  changes for review), and settling this only in the Handoff extension (the sentence
+  being read is in the base spec, and a Flow adoption without the extension meets the
+  same question).
 
 ## 0.2.0 — draft (unreleased)
 

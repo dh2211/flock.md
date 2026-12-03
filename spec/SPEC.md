@@ -190,7 +190,11 @@ Three transitions are common enough to name, so tools can offer them:
 
 A tool performing any of these transitions SHOULD leave the results as uncommitted
 changes for a human to review, and MUST NOT overwrite an existing file or commit on its
-own.
+own. A commit that the repository's instruction file for agents (§5) authorizes in
+advance is the owner's decision, not the tool's own: an agent working under such an
+instruction MAY commit the results of a transition, and the same holds where §3.5
+applies this review rule. The rule against overwriting an existing file has no such
+exception.
 
 ### 3.5 Round task list *(new in 0.3)*
 

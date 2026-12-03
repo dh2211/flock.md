@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vibe coding với Flock + superpowers - hướng dẫn áp dụng</title>
+<style>
+:root {
+  --bg: #fbfaf7; --panel: #ffffff; --ink: #1d2126; --muted: #5b6470; --line: #dcd8cf;
+  --accent: #1f5f8b; --accent-soft: #e6f0f7; --owner: #8a4b12; --owner-soft: #fbeedd;
+  --agent: #1f6b4a; --agent-soft: #e2f3ea; --warn: #8c2f1b; --warn-soft: #fbe9e4; --code: #f1eee7;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15181c; --panel: #1c2026; --ink: #e6e8eb; --muted: #9aa4b0; --line: #333a43;
+    --accent: #7db8e0; --accent-soft: #1d2d3a; --owner: #e8b27a; --owner-soft: #3a2a17;
+    --agent: #7fd0a6; --agent-soft: #173427; --warn: #f0a08e; --warn-soft: #3b1f19; --code: #242a32;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 1240px; margin: 0 auto; padding: 0 20px 80px; }
+@media (min-width: 1100px) { .layout { grid-template-columns: 270px minmax(0, 1fr); gap: 44px; } }
+nav.toc { font-size: 14px; padding-top: 28px; }
+@media (min-width: 1100px) { nav.toc { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding-bottom: 28px; } }
+nav.toc strong { display: block; margin-bottom: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 2px 0; }
+nav.toc ol ol { padding-left: 14px; border-left: 1px solid var(--line); margin: 2px 0 6px 4px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 6px; border-radius: 4px; }
+nav.toc a:hover { background: var(--accent-soft); color: var(--accent); }
+main { min-width: 0; padding-top: 28px; }
+header.top { border-bottom: 2px solid var(--ink); padding-bottom: 18px; margin-bottom: 26px; }
+h1 { font-size: 34px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -.01em; text-wrap: balance; }
+header.top p { margin: 4px 0; color: var(--muted); }
+h2 { font-size: 25px; line-height: 1.25; margin: 56px 0 12px; padding-top: 14px; border-top: 1px solid var(--line); text-wrap: balance; }
+h2 .n { color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 8px; }
+h3 { font-size: 19px; margin: 34px 0 8px; text-wrap: balance; }
+h4 { font-size: 16px; margin: 20px 0 6px; }
+p, li { max-width: 78ch; }
+td p, td li { max-width: none; }
+a { color: var(--accent); }
+code { font: 13.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; margin: 12px 0; }
+pre code { background: none; padding: 0; overflow-wrap: normal; white-space: pre; }
+.tw { overflow-x: auto; margin: 14px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); font-weight: 650; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td ul { margin: 0; padding-left: 18px; }
+.callout { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+.callout p { margin: 4px 0; }
+.who { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.who.o { background: var(--owner-soft); color: var(--owner); }
+.who.a { background: var(--agent-soft); color: var(--agent); }
+.flow { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); counter-reset: step; }
+.flow li { counter-increment: step; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px 10px 44px; position: relative; font-size: 14.5px; max-width: none; }
+.flow li::before { content: counter(step); position: absolute; left: 10px; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+.flow li b { display: block; }
+.flow li.o { border-color: var(--owner); }
+.flow li.o::before { background: var(--owner); }
+.skill { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 18px 12px; margin: 18px 0; }
+.skill h3 { margin-top: 16px; }
+.skill h3 code { font-size: 17px; }
+.tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin-left: 6px; white-space: nowrap; vertical-align: middle; }
+dl.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 10px 0; }
+dl.kv dt { font-weight: 650; color: var(--muted); }
+dl.kv dd { margin: 0; }
+@media (max-width: 640px) { dl.kv { grid-template-columns: 1fr; } h1 { font-size: 27px; } }
+footer { margin-top: 60px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+@media print { nav.toc { display: none; } .layout { display: block; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Mục lục">
+<strong>Mục lục</strong>
+<ol>
+<li><a href="#y-tuong">1. Ý tưởng chính</a></li>
+<li><a href="#thuat-ngu">2. Thuật ngữ</a></li>
+<li><a href="#cai-dat">3. Cài đặt cho một project</a></li>
+<li><a href="#ai-lam-gi">4. Anh làm gì, agent làm gì</a></li>
+<li><a href="#workflow">5. Các workflow</a>
+<ol>
+<li><a href="#w1">5.1 Tính năng mới đến khi merge</a></li>
+<li><a href="#w2">5.2 Tiếp tục việc dở</a></li>
+<li><a href="#w3">5.3 Việc nhỏ không cần plan</a></li>
+<li><a href="#w4">5.4 Sửa bug</a></li>
+<li><a href="#w5">5.5 Đổi design đã duyệt</a></li>
+<li><a href="#w6">5.6 Feature dừng ở Review hoặc Blocked</a></li>
+<li><a href="#w7">5.7 Mở lại feature đã xong</a></li>
+<li><a href="#w8">5.8 Pull request gặp vấn đề</a></li>
+<li><a href="#w9">5.9 Giữ nhánh hoặc hủy việc</a></li>
+<li><a href="#w10">5.10 Ý tưởng mới giữa chừng</a></li>
+<li><a href="#w11">5.11 Thay plan, tách plan</a></li>
+<li><a href="#w12">5.12 Làm thử nhanh và xem mockup</a></li>
+<li><a href="#w13">5.13 Review code và nhận review</a></li>
+<li><a href="#w14">5.14 Nhiều lỗi độc lập</a></li>
+<li><a href="#w15">5.15 Session chạy sai</a></li>
+<li><a href="#w16">5.16 Nâng cấp superpowers</a></li>
+</ol></li>
+<li><a href="#skills">6. Tra cứu skill của superpowers</a></li>
+<li><a href="#ho-so">7. Hồ sơ Flock và các nhãn</a></li>
+<li><a href="#hook">8. Checker và commit hook</a></li>
+<li><a href="#mau-cau">9. Mẫu câu nói với agent</a></li>
+<li><a href="#gioi-han">10. Giới hạn và lần chạy thử đầu tiên</a></li>
+</ol>
+</nav>
+
+<main>
+<header class="top">
+<h1>Vibe coding với Flock + superpowers</h1>
+<p>Hướng dẫn áp dụng cho một project: cài đặt, các workflow khi làm việc với agent, và tra cứu từng skill của superpowers cùng các tham số của nó.</p>
+<p>Viết ngày 2026-12-03 · superpowers 7.0.2 (nhánh <code>main</code>, commit <code>22f0b46</code> ngày 2026-11-03) · Flock base 0.3 với Handoff v1 (bản nháp) · bộ quy tắc trong <a href="../spec/templates/AGENTS_SUPERPOWERS.md">spec/templates/AGENTS_SUPERPOWERS.md</a>.</p>
+</header>
+
+<div class="callout">
+<p><b>Đây là bản diễn giải.</b> Khi tài liệu này nói khác với file quy tắc <code>AGENTS_SUPERPOWERS.md</code> hoặc với <code>SKILL.md</code> của superpowers thì hai nguồn đó đúng. Bản tiếng Anh ngắn gọn hơn, kèm lý do của từng quyết định, nằm ở <a href="SUPERPOWERS.md">docs/SUPERPOWERS.md</a>.</p>
+<p>Phần mô tả skill được đọc trực tiếp từ mã nguồn superpowers 7.0.2. Chưa có session superpowers thật nào chạy theo bộ quy tắc này, xem <a href="#gioi-han">mục 10</a>.</p>
+</div>
+
+<h2 id="y-tuong"><span class="n">1</span>Ý tưởng chính</h2>
+<p><b>superpowers chạy quy trình, Flock giữ hồ sơ.</b> superpowers là bộ skill khiến agent hỏi kỹ trước khi làm, viết design, viết plan, thực thi từng task theo TDD và review kết quả. Flock là quy ước tài liệu cộng một bộ kiểm tra chỉ đọc: nó trả lời bốn câu hỏi mà quy trình nào cũng cần lưu lại, là cái gì đã được duyệt, làm tới đâu rồi, bằng chứng nào cho thấy nó chạy, và session sau tiếp tục từ đâu.</p>
+<p>Không file nào của superpowers bị sửa, nên bộ kit vẫn cập nhật từ upstream bình thường. Mọi điều chỉnh nằm ở phía Flock: bản đồ tài liệu <code>FLOCK.md</code>, file chỉ dẫn <code>AGENTS.md</code> và commit hook. Cách ghép này hoạt động vì chính superpowers quy định trong skill <code>using-superpowers</code> rằng chỉ dẫn của người dùng (<code>CLAUDE.md</code>, <code>AGENTS.md</code>, yêu cầu trực tiếp) được ưu tiên hơn skill.</p>
+<p><b>Anh chỉ duyệt một thứ: design document.</b> Từ lúc anh duyệt đến lúc pull request được merge, agent tự làm mà không hỏi. Những gì còn quay về anh được liệt kê ở <a href="#ai-lam-gi">mục 4</a>.</p>
+
+<div class="tw"><table>
+<tr><th>superpowers tạo ra</th><th>Flock gọi là</th><th>Nó giữ điều gì</th></tr>
+<tr><td>Design document trong <code>docs/superpowers/specs/</code></td><td>feature</td><td>Phạm vi đã duyệt, tiêu chí chấp nhận, <code>Status</code>, <code>Target</code></td></tr>
+<tr><td>Plan trong <code>docs/superpowers/plans/</code></td><td>blueprint</td><td>Danh sách round: mỗi task của plan là một round <code>T&lt;N&gt;</code></td></tr>
+<tr><td>Ledger trong <code>.superpowers/sdd/&lt;plan&gt;/progress.md</code></td><td>không là gì</td><td>Sổ tạm của kit, bị git bỏ qua và bị xóa sau final review sạch</td></tr>
+<tr><td>(không có)</td><td>worklog, <code>docs/worklog/</code></td><td>Kết quả từng task, các quyết định agent tự đưa ra, bằng chứng kiểm tra</td></tr>
+<tr><td>(không có)</td><td>State, <code>docs/STATE.md</code></td><td>Điểm tiếp tục duy nhất</td></tr>
+<tr><td>(không có)</td><td>roadmap, <code>docs/ROADMAP.md</code></td><td>Bảng chỉ mục, phản chiếu <code>Status</code> của từng feature</td></tr>
+</table></div>
+
+<h3>Một feature đi qua những bước nào</h3>
+<ol class="flow">
+<li class="o"><b>Anh nêu yêu cầu</b>Muốn gì và vì sao.</li>
+<li><b>brainstorming</b>Agent đọc project, hỏi từng câu, đưa 2 đến 3 phương án.</li>
+<li><b>Design document</b><code>Status: Design</code>, một dòng roadmap.</li>
+<li class="o"><b>Anh duyệt design</b>Agent ghi <code>Approved: &lt;ngày&gt;</code>.</li>
+<li><b>writing-plans</b>Plan theo task, thêm <code>Feature</code> và <code>Rounds</code>.</li>
+<li><b>Mở nhánh</b>Worklog, State chọn feature, <code>Status: Building</code>.</li>
+<li><b>Thực thi từng task</b>TDD, review, rồi một commit checkpoint.</li>
+<li><b>Final review</b>Review toàn nhánh, một đợt sửa.</li>
+<li><b>Verification final</b>Chạy toàn bộ check, ghi PASS kèm SHA256.</li>
+<li><b>Done, PR, merge</b>Agent tự mở PR và merge khi check pass.</li>
+<li><b>Ghi nhận merge</b>Trên base branch, State về idle.</li>
+</ol>
+<p>Ở bước 9 có hai lối rẽ không đi tới merge: <code>Review</code> khi việc đã chạy đúng nhưng còn điều chờ anh quyết, và <code>Blocked</code> khi một check vẫn fail. Cả hai đều dừng lại và báo anh, xem <a href="#w6">mục 5.6</a>.</p>
+
+<h2 id="thuat-ngu"><span class="n">2</span>Thuật ngữ</h2>
+<div class="tw"><table>
+<tr><th>Từ</th><th>Nghĩa</th></tr>
+<tr><td>owner</td><td>Anh, người quyết định phạm vi. superpowers gọi là "human partner".</td></tr>
+<tr><td>session</td><td>Phiên agent đang chạy plan. Chỉ session này viết hồ sơ Flock.</td></tr>
+<tr><td>subagent</td><td>Agent con được session giao một việc: implementer (viết code một task), reviewer (đọc diff), fixer (sửa finding). Subagent không bao giờ sửa design, Rounds, worklog, State hay roadmap.</td></tr>
+<tr><td>feature</td><td>Một design document. Nó sở hữu <code>Status</code>.</td></tr>
+<tr><td>blueprint, round</td><td>Plan và từng task của nó. Round viết là <code>T1</code>, <code>T2</code>, ... vì ID của round là từ đầu tiên trên dòng.</td></tr>
+<tr><td>checkpoint</td><td>Một mục trong worklog cộng State được cập nhật, commit sau mỗi task.</td></tr>
+<tr><td>ledger</td><td>File <code>progress.md</code> của superpowers trong <code>.superpowers/</code>. Nó giúp agent nhớ task nào đã xong sau khi ngữ cảnh bị nén, nhưng không đi theo repo.</td></tr>
+<tr><td>ruling</td><td>Quyết định agent tự đưa ra khi plan mâu thuẫn hoặc mơ hồ, thay vì dừng lại hỏi. Mỗi ruling được ghi vào ledger rồi chép sang worklog.</td></tr>
+<tr><td>finding</td><td>Điều reviewer phát hiện, có ba mức: Critical, Important, Minor. Finding có thể được sửa, được "parked" (gác lại kèm ruling) hoặc "deferred" (Minor, để sau).</td></tr>
+<tr><td>Result</td><td>Kết quả kiểm tra của một mục verification: <code>PASS</code>, <code>FAIL</code> hoặc <code>NOT-RUN</code>.</td></tr>
+<tr><td>Acceptance</td><td>Việc anh chấp nhận: <code>NOT-REQUIRED</code>, <code>PENDING</code> (còn điều chờ anh) hoặc <code>PASS</code> (anh đã quyết, ghi rõ quyết gì, khi nào).</td></tr>
+<tr><td>fingerprint</td><td>Bảng <code>| File | SHA256 |</code> trong mục PASS, băm nội dung từng file code, test, cấu hình và design document tại thời điểm kiểm tra.</td></tr>
+<tr><td>base branch</td><td>Nhánh mà nhánh feature tách ra và sẽ merge về, thường là <code>main</code>.</td></tr>
+<tr><td>idle</td><td>State không chọn feature nào: <code>Feature: none</code>.</td></tr>
+</table></div>
+
+<h2 id="cai-dat"><span class="n">3</span>Cài đặt cho một project</h2>
+<p>Cần có sẵn: Git, Node.js 18.20 trở lên, một coding agent (ví dụ Claude Code), và một bản checkout của repo flock.md này. Muốn agent tự mở và merge pull request thì công cụ dòng lệnh của forge (với GitHub là <code>gh</code>) phải đăng nhập sẵn.</p>
+
+<h3>Bước 1. Cài superpowers, không sửa gì</h3>
+<div class="tw"><table>
+<tr><th>Harness</th><th>Cách cài</th></tr>
+<tr><td>Claude Code</td><td><code>/plugin install superpowers@claude-plugins-official</code></td></tr>
+<tr><td>Codex CLI</td><td>Gõ <code>/plugins</code>, tìm <code>superpowers</code>, chọn <code>Install Plugin</code></td></tr>
+<tr><td>Cursor</td><td><code>/add-plugin superpowers</code> trong Cursor Agent chat</td></tr>
+<tr><td>Gemini CLI</td><td><code>gemini extensions install https://github.com/obra/superpowers</code></td></tr>
+<tr><td>Harness khác</td><td>Xem <a href="https://github.com/obra/superpowers#installation">README của superpowers</a>. Dùng nhiều harness thì cài riêng cho từng cái.</td></tr>
+</table></div>
+<p>Kiểm tra: mở session mới và nêu một yêu cầu xây dựng bất kỳ. Cài đúng thì agent dùng <code>brainstorming</code> để hỏi lại trước khi viết dòng code nào.</p>
+
+<h3>Bước 2. Đưa phần Flock vào project</h3>
+<p>Chạy trong Git Bash tại thư mục gốc của project. <code>FLOCK</code> là đường dẫn tới bản checkout flock.md.</p>
+<pre><code>FLOCK=/duong/dan/toi/flock.md
+
+# Công cụ kiểm tra: chép vào project để mọi shell đều chạy được
+mkdir -p tools/lib
+cp "$FLOCK"/tools/check.mjs "$FLOCK"/tools/git-state.mjs tools/
+cp "$FLOCK"/tools/lib/*.mjs tools/lib/
+
+# Bản đồ tài liệu
+cp "$FLOCK"/spec/templates/FLOCK_SUPERPOWERS.md FLOCK.md
+
+# File chỉ dẫn: phần chung trước, phần superpowers sau
+{ cat "$FLOCK"/spec/templates/AGENTS.md; echo; cat "$FLOCK"/spec/templates/AGENTS_SUPERPOWERS.md; } &gt; AGENTS.md
+echo "@AGENTS.md" &gt; CLAUDE.md
+
+# Git: xuống dòng thống nhất, bỏ qua vùng tạm của superpowers
+echo "* text=auto eol=lf" &gt;&gt; .gitattributes
+echo ".superpowers/" &gt;&gt; .gitignore
+
+# Commit hook
+cp "$FLOCK"/spec/templates/pre-commit .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit</code></pre>
+<div class="tw"><table>
+<tr><th>Dòng</th><th>Vì sao cần</th></tr>
+<tr><td><code>tools/</code></td><td>Hook chạy cho mọi commit, kể cả commit của subagent, nên công cụ phải gọi được từ bất kỳ shell nào. Không muốn chép thì đặt biến môi trường <code>FLOCK_CHECKER</code> ở mức người dùng, trỏ tới <code>check.mjs</code> trong bản checkout (<code>git-state.mjs</code> phải nằm cạnh nó). Đặt trong một terminal thì subagent không thấy.</td></tr>
+<tr><td><code>FLOCK.md</code></td><td>Khai báo thư mục nào là feature, blueprint, worklog, State, roadmap. Dòng <code>**Governs:** all</code> khiến checker xét mọi design document, không cần đánh dấu từng cái.</td></tr>
+<tr><td><code>AGENTS.md</code></td><td>Bộ quy tắc agent đọc ở mỗi session. Anh nên đọc phần superpowers trước khi dùng và thu hẹp chỗ nào project cần anh trả lời.</td></tr>
+<tr><td><code>CLAUDE.md</code></td><td>File riêng của từng công cụ chỉ trỏ về <code>AGENTS.md</code>, không chép lại nội dung.</td></tr>
+<tr><td><code>.gitattributes</code></td><td>Fingerprint băm từng byte. Một lần checkout đổi kiểu xuống dòng sẽ làm mọi mã băm sai. Phải có trước khi ghi bằng chứng đầu tiên. File này chỉ tác động lên những file Git ghi ra từ lúc đó, không đổi file đã checkout sẵn. Repo cũ trên Windows (<code>core.autocrlf=true</code>) đang có file CRLF thì làm thêm một lần, khi working tree sạch vì hai lệnh cuối bỏ mọi thay đổi chưa commit: <code>git add .gitattributes</code>, <code>git add --renormalize .</code>, commit, rồi <code>git rm -r -q --cached .</code> và <code>git reset -q --hard</code>.</td></tr>
+<tr><td><code>.gitignore</code></td><td>Kit tự bỏ qua <code>.superpowers/sdd/</code>, nhưng mockup và file phiên của visual companion (có cả khóa phiên) nằm trong <code>.superpowers/brainstorm/</code> và không có gì bỏ qua chúng.</td></tr>
+<tr><td><code>chmod +x</code></td><td>Cần trên macOS và Linux. Trên Windows, Git chạy hook bằng <code>sh</code> đi kèm nên không cần.</td></tr>
+</table></div>
+
+<h3>Bước 3. Tạo roadmap rỗng và State ở trạng thái idle</h3>
+<p><code>docs/ROADMAP.md</code>:</p>
+<pre><code># Work index
+
+| Item | Target | Status | Docs |
+|---|---|---|---|</code></pre>
+<p><code>docs/STATE.md</code>. Tên nhãn và tiêu đề mục giữ nguyên tiếng Anh vì checker đọc chúng. Nội dung viết bằng ngôn ngữ nào cũng được.</p>
+<pre><code># Current work
+
+**Feature:** none
+**Updated:** 2026-12-03T14:00:00+07:00
+**Branch:** main
+**Base commit:** &lt;SHA đầy đủ của HEAD, lấy bằng git rev-parse HEAD&gt;
+**Code ref:** working-tree
+**Workspace:** same-worktree
+
+## Checkpoint
+
+Project vừa áp dụng Flock cùng superpowers. Chưa có feature nào.
+
+## Next action
+
+Chờ yêu cầu đầu tiên của owner, bắt đầu bằng superpowers:brainstorming.
+
+## Working tree
+
+Chỉ có các file thiết lập chưa commit.
+
+## Blockers
+
+None.
+
+## Guardrails
+
+Không sửa file nào của superpowers. Project này chỉ dùng một bộ kit quy trình.</code></pre>
+<p><code>Branch</code> phải đúng nhánh Git đang đứng. <code>Base commit</code> phải là HEAD hoặc một commit tổ tiên của nó. Chỉ khi repo chưa có commit nào mới ghi <code>uncommitted</code>. <code>Updated</code> không được ở tương lai và không được sớm hơn thời điểm của Base commit.</p>
+
+<h3>Bước 4. Kiểm tra rồi commit</h3>
+<pre><code>node tools/check.mjs . --handoff     # mong đợi exit 0
+node tools/git-state.mjs .           # mong đợi exit 0
+git add -A
+git commit -m "chore: adopt Flock records with superpowers"</code></pre>
+<p>Commit này đi qua hook. Nếu hook từ chối, nó nêu tên file và điều sai. Sửa đúng chỗ đó, đừng dùng <code>--no-verify</code>.</p>
+<p>Repo chưa có commit nào thì State vừa commit vẫn ghi <code>Base commit: uncommitted</code>, và hook sẽ từ chối commit kế tiếp. Ngay sau commit trên, ghi SHA đầy đủ của HEAD mới (<code>git rev-parse HEAD</code>) vào <code>Base commit</code>, cập nhật <code>Updated</code>, rồi commit riêng <code>docs/STATE.md</code> một lần nữa.</p>
+
+<h3>Bước 5. Trên forge</h3>
+<p>Nếu forge hỗ trợ, đánh dấu các check của pull request là bắt buộc trên base branch. Quy tắc cấm merge khi check chưa pass, còn check bắt buộc khiến việc đó không thể xảy ra. Hệ quả: forge có thể từ chối luôn cú push trực tiếp của commit ghi nhận merge. Khi đó quy tắc cho commit ấy đi cùng nhánh kế tiếp.</p>
+
+<h3>Hai điều cần nhớ</h3>
+<ul>
+<li><b>Mỗi project một bộ kit quy trình.</b> Bộ kit thứ hai tự viết plan, handoff hay journal riêng sẽ tạo ra hồ sơ thứ hai về cùng một việc.</li>
+<li><b>Project đã có sẵn design document hoặc plan cũ</b> trong <code>docs/superpowers/</code> thì hook sẽ từ chối mọi commit cho tới khi chúng có <code>Status</code>, dòng roadmap và (với plan) liên kết <code>**Feature:**</code>. Cách xử lý là lựa chọn của anh, agent không tự dán nhãn tài liệu cũ. Xem đoạn "A project that already has design documents" trong <a href="SUPERPOWERS.md#set-up-a-project">docs/SUPERPOWERS.md</a>.</li>
+</ul>
+
+<h2 id="ai-lam-gi"><span class="n">4</span>Anh làm gì, agent làm gì</h2>
+<div class="tw"><table>
+<tr><th><span class="who o">Anh</span></th><th><span class="who a">Agent</span> tự làm, không hỏi</th></tr>
+<tr><td><ul>
+<li>Nêu yêu cầu, trả lời câu hỏi của brainstorming, chọn phương án.</li>
+<li><b>Duyệt design document.</b></li>
+<li>Quyết định mọi thay đổi của design sau khi duyệt.</li>
+<li>Xử lý các điểm chờ của feature ở <code>Review</code> và quyết định cho feature <code>Blocked</code>.</li>
+<li>Nói khi muốn giữ nhánh chưa merge, hoặc hủy việc.</li>
+</ul></td><td><ul>
+<li>Viết plan, mở nhánh, chọn cách thực thi đã khai báo.</li>
+<li>Viết code theo TDD, review từng task, sửa finding.</li>
+<li>Viết mọi hồ sơ: nhãn, roadmap, worklog, State, checkpoint.</li>
+<li>Commit, push nhánh của feature đã <code>Done</code>, mở pull request, merge khi check pass, ghi nhận merge, xóa nhánh đã merge.</li>
+<li>Việc nhỏ không cần plan: commit, push, và mở rồi tự merge pull request khi remote không nhận push trực tiếp.</li>
+</ul></td></tr>
+</table></div>
+<p>Những việc sau <b>luôn cần câu trả lời của anh tại thời điểm đó</b>, quy tắc không cho phép trước:</p>
+<ul>
+<li>Force push, merge khi còn check chưa pass, viết comment lên pull request, deploy, hủy bỏ công việc.</li>
+<li>Ba điểm dừng còn lại của skill thực thi: thao tác phá hủy hoặc không hoàn tác được, hành động nhạy cảm về bảo mật, và plan hỏng tới mức mọi hướng đi đều là đoán.</li>
+<li><code>writing-plans</code> đề xuất tách một design thành nhiều plan.</li>
+<li>Pull request không merge được như hiện trạng (cần review bắt buộc, cách merge bị từ chối), hoặc conflict ở file ngoài State và roadmap.</li>
+<li>Bỏ đi phần việc chưa commit tìm thấy khi tiếp tục; push một commit lạ trên base branch mà quy tắc không tạo ra.</li>
+</ul>
+<p>Hai chỗ kit mặc định hỏi lại <b>không</b> nằm trong danh sách trên: test nền fail khi bắt đầu plan (<code>using-git-worktrees</code>), và ngưỡng ba lần sửa bug thất bại (<code>systematic-debugging</code>). Từ lúc anh duyệt design, agent không dừng ở hai chỗ đó. Lỗi có sẵn từ trước sẽ lộ ra ở bước chạy toàn bộ kiểm tra khi hoàn tất feature: agent sửa một lần, không được thì feature dừng ở <code>Blocked</code>. Khi mọi hướng sửa đều chỉ là đoán, đó là điểm dừng "plan hỏng" ở trên. Muốn được hỏi ngay ở hai chỗ này, thêm chúng vào câu liệt kê điểm dừng ở đầu phần superpowers trong <code>AGENTS.md</code>.</p>
+<div class="callout warn"><p><b>Design document là lần nhìn cuối của anh.</b> Điều gì không được phép quyết định thiếu anh thì phải nằm trong design. Plan thêm gì hay bỏ gì so với design chỉ còn các lượt review của kit bắt được.</p></div>
+
+<h2 id="workflow"><span class="n">5</span>Các workflow</h2>
+<p>Mỗi workflow ghi rõ khi nào dùng, anh nói gì, agent làm gì bằng skill nào, và hồ sơ Flock nào thay đổi.</p>
+
+<h3 id="w1">5.1 Tính năng mới, từ ý tưởng đến khi merge</h3>
+<p>Dùng cho mọi việc có điều chưa rõ hoặc đủ lớn để cần plan. Đây là luồng chính; các workflow khác là nhánh rẽ của nó.</p>
+<div class="tw"><table>
+<tr><th>Bước</th><th>Skill</th><th>Điều xảy ra</th><th>Hồ sơ Flock và commit</th></tr>
+<tr><td>1. Nêu yêu cầu <span class="who o">Anh</span></td><td><code>brainstorming</code></td><td>Agent đọc project trước. Nếu anh đã mô tả khá rõ, nó gửi một tin khoảng 200 chữ nhắc lại yêu cầu theo cách hiểu của nó, nêu điều nó tìm thấy trong project và hỏi một câu. Nếu chưa, nó hỏi một câu mở về điều lớn nhất còn bỏ ngỏ. Khi anh không gọi brainstorming, tin kết thúc bằng lời mời "muốn tôi làm luôn thì cứ nói".</td><td>Chưa có gì.</td></tr>
+<tr><td>2. Trao đổi <span class="who o">Anh</span></td><td><code>brainstorming</code></td><td>Từng câu hỏi một. Agent nhắc lại từng phần đã hiểu (200 đến 300 chữ) để anh sửa. Sau đó đưa 2 hoặc 3 phương án trong một tin riêng, kèm đánh đổi và đề xuất; anh chọn. Agent nói cỡ việc: "small change" hay "project".</td><td>Chưa có gì.</td></tr>
+<tr><td>3. Viết design</td><td><code>brainstorming</code></td><td>Lưu <code>docs/superpowers/specs/YYYY-MM-DD-&lt;topic&gt;-design.md</code>. Với "project", một subagent đọc design như người sẽ xây nó (builder check) và agent có thể quay lại hỏi anh một lượt.</td><td>Dưới tiêu đề: <code>**Status:** Design</code> (thêm <code>**Target:**</code> khi anh nêu). Một dòng roadmap. State vẫn idle, Next action ghi design chờ duyệt. Một commit gồm cả ba.</td></tr>
+<tr><td>4. Duyệt <span class="who o">Anh</span></td><td>(không)</td><td>Anh đọc design và nói rõ là duyệt. Yêu cầu làm việc không phải là lời duyệt.</td><td><code>**Approved:** &lt;ngày&gt;</code> dưới Status. Next action: design chờ plan. Một commit.</td></tr>
+<tr><td>5. Viết plan</td><td><code>writing-plans</code></td><td>Plan gồm header, <code>Global Constraints</code>, <code>Review Focus</code> và các mục <code>### Task N</code>, mỗi bước là một checkbox. Agent tự rà plan theo 5 điểm.</td><td>Thêm <code>**Feature:**</code> dưới <code>**Spec:**</code> và mục <code>## Rounds</code> ngay trước <code>## Global Constraints</code>. Agent không hỏi anh review plan và không hỏi cách thực thi.</td></tr>
+<tr><td>6. Khởi động</td><td>(quy tắc Flock)</td><td>Tạo nhánh riêng trong chính checkout đang đứng, không tạo worktree mới, không bao giờ làm trên base branch.</td><td>Worklog <code>docs/worklog/&lt;tên file plan&gt;</code> với <code>## Verification start</code> là <code>NOT-RUN</code>. Design: <code>Building</code>, thêm <code>**Blueprint:**</code> và <code>**Worklog:**</code>. Roadmap theo. State chọn feature, <code>**Round:** T1</code>. Chạy checker, rồi một commit gồm plan và các hồ sơ này.</td></tr>
+<tr><td>7. Thực thi</td><td><code>subagent-driven-development</code> (hoặc <code>executing-plans</code> khi harness không có subagent)</td><td>Mỗi task: implementer viết test fail trước rồi code, commit; task reviewer chấm hai thứ là đúng spec và chất lượng; có finding Critical hoặc Important thì vào vòng sửa, tối đa 5 vòng. Agent không dừng giữa các task.</td><td>Sau mỗi task, trước task kế: một commit gồm <code>T&lt;N&gt;</code> được tick, mục <code>## Checkpoint T&lt;N&gt; - &lt;ngày&gt;</code> trong worklog, State sang round kế.</td></tr>
+<tr><td>8. Final review</td><td><code>requesting-code-review</code> (mẫu <code>code-reviewer.md</code>)</td><td>Một reviewer mới đọc toàn bộ diff của nhánh trên model mạnh nhất. Có finding thì một subagent sửa tất cả trong một đợt, rồi đúng một lượt re-review. Không có đợt sửa thứ hai.</td><td>Mục <code>## Final review - &lt;ngày&gt;</code> trong worklog: mọi ruling và finding còn lại, và ai đã review.</td></tr>
+<tr><td>9. Hoàn tất</td><td>(quy tắc Flock, theo kỷ luật của <code>verification-before-completion</code>)</td><td>So design với bản ở đầu nhánh. Chạy toàn bộ check của project trên nhánh đã commit. Check fail thì sửa một lần rồi chạy lại.</td><td><code>## Verification final</code> với 5 nhãn và bảng SHA256. Status thành <code>Done &lt;ngày&gt;</code>, <code>Review</code> hoặc <code>Blocked</code>. <code>**Evidence:**</code> trong design. State trỏ vào mục mới. Một commit chỉ gồm hồ sơ.</td></tr>
+<tr><td>10. Kết thúc nhánh</td><td><code>finishing-a-development-branch</code>, không hiện menu</td><td><code>Done</code>: chạy test, push nhánh, mở pull request, chờ mọi check pass rồi merge bằng merge commit. <code>Review</code> hoặc <code>Blocked</code>: không push gì, báo anh.</td><td>Sau merge, trên base branch: mục <code>## Merged - &lt;ngày&gt;</code> trong worklog và State về <code>Feature: none</code>, một commit. Push base branch, xóa nhánh đã merge.</td></tr>
+<tr><td>11. Đọc báo cáo <span class="who o">Anh</span></td><td>(không)</td><td>Tin cuối của agent có danh sách đầy đủ "Rulings I made", mỗi quyết định kèm cái giá nếu sai; dưới executing-plans còn có "Deferred minors". Trong hội thoại, đây là nơi duy nhất các quyết định thay anh đến được với anh; bản lưu lâu dài nằm trong worklog.</td><td>Không đổi.</td></tr>
+</table></div>
+<p>Vì sao kiểm tra toàn feature chỉ ghi một lần ở cuối: một mục PASS băm các file mà task kế tiếp sẽ sửa, và hook sẽ từ chối chính các commit của kit. Vì vậy verification giữ <code>NOT-RUN</code> suốt quá trình, kết quả test từng task nằm trong các mục checkpoint.</p>
+
+<h3 id="w2">5.2 Mở session mới, tiếp tục việc dở</h3>
+<p>Dùng khi session trước kết thúc giữa chừng, khi đổi máy, hoặc sau khi ngữ cảnh bị nén. Session mới không cần đoạn chat cũ.</p>
+<ol>
+<li>Agent đọc <code>FLOCK.md</code>, rồi <code>docs/STATE.md</code>, rồi design và plan mà State chọn, và phần worklog liên quan.</li>
+<li>Agent đối chiếu nhánh, commit và diff thật với checkpoint trước khi sửa gì. Việc đã stage, chưa stage, chưa track đều được giữ nguyên.</li>
+<li>Agent tiếp tục ở round mà State nêu, bằng skill mà <code>Next action</code> nêu tên.</li>
+</ol>
+<div class="tw"><table>
+<tr><th>Tình huống khi tiếp tục</th><th>Agent làm gì</th></tr>
+<tr><td>Ledger không còn (máy khác, clone mới, <code>git clean -fdx</code>)</td><td>Các round đã tick và <code>git log</code> cho biết task nào xong. Agent ghi từng task đó vào ledger mới là complete, với khoảng commit lấy từ checkpoint trong worklog, trước khi chạy task nào.</td></tr>
+<tr><td>Ledger ghi một task đã xong nhưng round chưa tick</td><td>Viết checkpoint còn thiếu đó trước.</td></tr>
+<tr><td>Có việc chưa commit trong working tree</td><td>Giữ lại, mô tả trong mục <code>Working tree</code>. Nó thuộc round State đang nêu và implementer của task đó tiếp tục từ nó. Bỏ đi cần lời của anh.</td></tr>
+<tr><td>Phải dừng giữa một task</td><td>Checkpoint trong task: chỉ cập nhật worklog và State, không đóng round nào.</td></tr>
+<tr><td>State trên base branch là idle nhưng có nhánh feature chưa merge</td><td>Trước khi viết plan, agent tìm nhánh chưa merge. Nếu nhánh đó đã có plan cho design này, việc tiếp tục từ State của nhánh đó.</td></tr>
+</table></div>
+<p>Nên yêu cầu agent nhắc lại feature, round, blockers và next action trước khi viết code. Agent không nhắc lại được nghĩa là chưa đọc checkpoint, và anh thấy điều đó ngay ở câu trả lời đầu tiên.</p>
+
+<h3 id="w3">5.3 Việc nhỏ không cần plan</h3>
+<p>Đường đi do <code>brainstorming</code> quyết định ngay từ đầu:</p>
+<div class="tw"><table>
+<tr><th>Yêu cầu</th><th>brainstorming xử lý</th><th>Phía Flock</th></tr>
+<tr><td>Mọi thứ cần biết đã có trong yêu cầu, ví dụ đổi màu một icon, sửa lỗi chính tả, chỉnh một giá trị cấu hình</td><td>"Quick, clear task": làm luôn và nói đã làm gì</td><td>Việc không có plan (mục này)</td></tr>
+<tr><td>Thay đổi nhỏ nhưng còn điều chưa rõ</td><td>Design ngắn, anh duyệt, rồi plan</td><td>Vẫn là một feature đầy đủ (mục 5.1), chỉ ngắn hơn</td></tr>
+<tr><td>Một project</td><td>Design đầy đủ, có builder check</td><td>Feature (mục 5.1)</td></tr>
+</table></div>
+<p>Việc không có design và không có plan thì không cần feature, không cần worklog, và agent không hỏi anh trước khi commit, push hay merge.</p>
+<ul>
+<li><b>Đang ở base branch:</b> commit tại chỗ rồi push. Cùng commit đó cập nhật State nếu <code>Checkpoint</code>, <code>Next action</code> hay <code>Working tree</code> sẽ thành sai. Remote từ chối push trực tiếp thì agent đẩy commit lên một nhánh riêng, mở pull request và tự merge khi check pass. Pull request đó không có worklog và merge của nó không cần ghi nhận.</li>
+<li><b>Đang ở nhánh feature có plan đang chạy:</b> commit ngay trên nhánh đó, giữa một commit checkpoint và task kế tiếp. Mục checkpoint kế ghi tên nó là việc ngoài plan, và verification final băm cả file của nó.</li>
+<li><b>Sau commit hoàn tất của feature:</b> nhánh chỉ nhận hồ sơ. Thay đổi thuộc feature thì mở lại feature (mục 5.7). Việc khác chờ merge, hoặc bắt đầu từ base branch khi nhánh đang chờ anh.</li>
+</ul>
+
+<h3 id="w4">5.4 Sửa bug</h3>
+<p>Skill <code>systematic-debugging</code> tự kích hoạt khi có bug, test fail hay hành vi lạ. Nó cấm đề xuất cách sửa trước khi tìm ra nguyên nhân gốc, và đi qua bốn giai đoạn: điều tra nguyên nhân (đọc lỗi, tái hiện, xem thay đổi gần đây, lần ngược dòng dữ liệu), tìm mẫu (so với code tương tự đang chạy đúng), giả thuyết (một giả thuyết, thử thay đổi nhỏ nhất), và sửa (viết test tái hiện fail trước, một thay đổi, kiểm tra lại). Ba lần sửa thất bại thì dừng và bàn lại kiến trúc với anh.</p>
+<p>Bản sửa đi vào đâu tùy bug xuất hiện ở đâu:</p>
+<div class="tw"><table>
+<tr><th>Bug xuất hiện ở</th><th>Cách xử lý</th></tr>
+<tr><td>Trong task đang chạy: test fail, kết quả khác dòng <code>Expected:</code> của plan</td><td>Sửa ngay trong task. Nếu chính plan sai, agent ra ruling, ghi vào ledger, và ruling đó vào mục checkpoint của task.</td></tr>
+<tr><td>Check toàn bộ fail ở bước hoàn tất</td><td>Một lần sửa: dưới subagent-driven-development là một fix subagent và một lượt re-review; dưới executing-plans là test fail trước rồi sửa. Vẫn fail thì ghi <code>FAIL</code> và <code>Blocked</code>.</td></tr>
+<tr><td>Check của pull request fail</td><td>Sửa trên nhánh như một feature mở lại: commit hồ sơ mở lại trước, rồi mới sửa (mục 5.7).</td></tr>
+<tr><td>Feature đã <code>Done</code>, nhánh chưa merge</td><td>Mở lại feature trên chính nhánh đó (mục 5.7).</td></tr>
+<tr><td>Feature đã merge</td><td>Việc khác trên cùng các file là việc mới: việc nhỏ không plan (mục 5.3) hoặc feature mới nếu cần thiết kế. Feature cũ chỉ được mở lại khi anh yêu cầu, hoặc khi xử lý một điểm chờ của nó cần đổi code.</td></tr>
+</table></div>
+
+<h3 id="w5">5.5 Đổi design đã duyệt</h3>
+<p>Sau khi duyệt, agent chỉ được sửa khối nhãn của design. Mục tiêu, anti-goal, ràng buộc và các phần đã quyết chỉ đổi theo quyết định của anh.</p>
+<ol>
+<li><span class="who o">Anh</span> nói rõ thay đổi.</li>
+<li>Agent đánh dấu đoạn cũ <code>**SUPERSEDED &lt;ngày&gt;**</code>, giữ nguyên chữ cũ, và viết quyết định mới bên cạnh với ngày và cụm "approved by the owner".</li>
+<li>Nếu plan đang chạy: thêm các task cần thiết sau task cuối, round của chúng vào cuối danh sách Rounds; viết lại task chưa làm mà thay đổi khiến nó sai; giữ nguyên round đã đóng.</li>
+<li>Thêm mục <code>## Design change - &lt;ngày&gt;</code> vào worklog, nêu điều đã đổi và task nào xử lý nó. Design, plan và mục này vào chung một commit.</li>
+</ol>
+<p>Agent không bao giờ sửa design cho khớp với thứ đã xây. Khi code và design khác nhau thì hoặc sửa code, hoặc ghi sự khác biệt vào worklog và đưa về anh qua một điểm chờ (<code>Acceptance: PENDING</code>). Thay đổi mà các task còn lại không gánh nổi thì cần plan mới (mục 5.11).</p>
+
+<h3 id="w6">5.6 Feature dừng ở Review hoặc Blocked</h3>
+<div class="tw"><table>
+<tr><th>Result</th><th>Acceptance</th><th>Status</th><th>Agent làm gì tiếp</th></tr>
+<tr><td><code>PASS</code></td><td><code>NOT-REQUIRED</code> hoặc <code>PASS</code></td><td><code>Done &lt;ngày&gt;</code></td><td>Push, mở pull request, merge.</td></tr>
+<tr><td><code>PASS</code></td><td><code>PENDING</code></td><td><code>Review</code></td><td>Không push, không merge. Báo anh từng điểm chờ.</td></tr>
+<tr><td><code>FAIL</code></td><td>bất kỳ</td><td><code>Blocked</code></td><td>Không push, không merge. Báo check nào fail và anh cần quyết điều gì.</td></tr>
+</table></div>
+<p><code>Acceptance</code> là <code>PENDING</code> khi còn bất kỳ điều nào sau đây chờ anh, và từng điểm được nêu tên ngay dưới các nhãn:</p>
+<ul>
+<li>một sự chấp nhận mà chính design yêu cầu;</li>
+<li>một finding Critical hoặc Important của bất kỳ lượt review nào đã bị gác lại, hoãn, hoặc xử lý bằng ruling thay vì sửa;</li>
+<li>final review do chính session làm (xảy ra khi harness không có subagent);</li>
+<li>một ruling đi lệch design đã duyệt, hoặc một chỉnh sửa design mà bước so sánh đã khôi phục.</li>
+</ul>
+<p><code>Result</code> là <code>FAIL</code> khi một check vẫn fail sau một lần sửa, hoặc không sửa được nếu thiếu anh: bản sửa sẽ đi lệch design, hoặc cần thứ chỉ anh có.</p>
+<p><b>Anh xử lý <code>Review</code> theo hai cách:</b></p>
+<ul>
+<li><b>Chấp nhận, không đổi code.</b> Agent chạy lại toàn bộ check và ghi mục <code>## Verification final 2</code> với <code>Acceptance: PASS</code> nêu anh quyết gì và khi nào. Feature thành <code>Done</code> và đi tiếp tới pull request. Một check fail trong lần chạy lại này không được sửa dưới mục PASS: feature phải được mở lại trước.</li>
+<li><b>Yêu cầu đổi code.</b> Agent mở lại feature (mục 5.7), sửa, rồi làm lại các bước hoàn tất.</li>
+</ul>
+<p><b>Với <code>Blocked</code>:</b> anh quyết định, agent ghi quyết định đó cùng ngày vào hồ sơ mở lại, rồi tiếp tục. Nếu quyết định làm đổi design thì nó được viết vào design theo mục 5.5 và các task thêm vào plan chạy trước.</p>
+
+<h3 id="w7">5.7 Mở lại feature đã xong</h3>
+<p>Hook từ chối mọi commit đổi code, test hay cấu hình khi State còn trỏ vào một mục PASS. Vì vậy thay đổi sau khi hoàn tất luôn bắt đầu bằng một commit hồ sơ.</p>
+<div class="tw"><table>
+<tr><th>Thời điểm</th><th>Cách mở lại</th></tr>
+<tr><td>Nhánh chưa merge (ví dụ phản hồi trên pull request)</td><td>Commit hồ sơ mở lại: <code>Building</code> trong design và roadmap, mục mới <code>## Verification rework 2</code> là <code>NOT-RUN</code> kèm lý do, State trỏ vào mục đó. Rồi sửa. Rồi làm lại 7 bước hoàn tất với <code>## Verification final 2</code>.</td></tr>
+<tr><td>Nhánh đã merge, cần đổi code</td><td>Chỉ khi anh yêu cầu, hoặc khi xử lý điểm chờ cần đổi code. Nhánh mới từ base branch; commit đầu tiên của nó là hồ sơ mở lại, chọn lại feature trong State.</td></tr>
+<tr><td>Nhánh đã merge ở <code>Review</code>, anh chấp nhận, không đổi code</td><td>Ghi ngay trên base branch: chọn lại feature, chạy lại check, <code>## Verification final &lt;n&gt;</code>, <code>Done</code>; commit kế tiếp đưa State về idle. Check fail ở đây thì báo anh, không sửa trên base branch, và không ghi gì là đã xử lý xong.</td></tr>
+</table></div>
+<p>Số <code>&lt;n&gt;</code> đếm các lượt verification của feature và bắt đầu từ 2, nên mỗi tiêu đề chỉ dùng một lần. Ba điều cấm: sửa một mục verification đã commit hoặc làm mới mã băm của nó; bỏ stage một hồ sơ hay bỏ chọn feature để lọt commit; amend, rebase hay squash một commit mà hồ sơ nêu tên.</p>
+
+<h3 id="w8">5.8 Pull request gặp vấn đề</h3>
+<div class="tw"><table>
+<tr><th>Vấn đề</th><th>Agent làm gì</th></tr>
+<tr><td>Một check của pull request fail</td><td>Sửa trên nhánh như feature mở lại. Không bao giờ merge vượt check.</td></tr>
+<tr><td>Conflict với base branch chỉ ở <code>docs/STATE.md</code> và <code>docs/ROADMAP.md</code></td><td>Merge base branch vào nhánh feature bằng merge commit: giữ State của nhánh, mỗi dòng roadmap mang Status của feature của nó. Nếu merge đó kéo theo code, test hay cấu hình thì feature được mở lại và verification final chạy lại cho commit đã merge.</td></tr>
+<tr><td>Conflict ở file khác</td><td>Báo anh.</td></tr>
+<tr><td>Pull request không merge được (cần review bắt buộc, cách merge bị từ chối)</td><td>Để mở, báo anh, ghi vào <code>Next action</code> và <code>Blockers</code> của State, commit và push cùng nhánh.</td></tr>
+</table></div>
+<p>Merge luôn bằng merge commit, không squash, không rebase: worklog và State nêu tên các commit của nhánh, và sau squash hay rebase các tên đó không còn trỏ vào đâu trong lịch sử base branch.</p>
+
+<h3 id="w9">5.9 Giữ nhánh chưa merge, hoặc hủy việc</h3>
+<p><b>Giữ nhánh.</b> Anh nói muốn giữ nhánh như hiện trạng. Agent ghi vào <code>Next action</code> và <code>Guardrails</code> của State rằng anh giữ nhánh chưa merge, từ khi nào, và điều gì kết thúc việc giữ, rồi commit trên nhánh. Điều anh nói lúc đó được viết xuống vì nếu không nó chỉ tồn tại trong hội thoại và session sau sẽ quay về quy tắc mặc định.</p>
+<p>Một nhánh đang chờ anh (ở <code>Review</code>, <code>Blocked</code>, đang giữ, hoặc trong pull request không merge được) không nhận việc nào ngoài feature của nó. Design mới hay việc không plan bắt đầu từ base branch, và commit đầu tiên ở đó để <code>Next action</code> của State nêu tên nhánh đang chờ.</p>
+<p><b>Hủy việc.</b> Chỉ xảy ra khi anh yêu cầu rõ ràng. superpowers liệt kê thứ sẽ bị xóa và chờ anh gõ đúng chữ <code>discard</code>. Trước khi xóa nhánh, agent:</p>
+<ol>
+<li>nêu tên với anh mọi việc ngoài plan mà nhánh đang giữ, vì chúng mất theo nhánh; thứ anh muốn giữ được commit trên base branch như việc không plan;</li>
+<li>trên base branch, mang design, plan và worklog từ nhánh sang, cùng mọi design mà chỉ nhánh đó có;</li>
+<li>thêm mục <code>## Discarded - &lt;ngày&gt;</code> vào worklog với lý do của anh và commit cuối của nhánh;</li>
+<li>đặt Status <code>Parked</code> (hoặc <code>Design</code> nếu anh sẽ cho plan lại), commit, rồi xóa nhánh.</li>
+</ol>
+
+<h3 id="w10">5.10 Ý tưởng mới trong lúc một plan đang chạy</h3>
+<p>Anh có thể brainstorm một design mới khi plan khác đang chạy. Design được lưu khi State đang chọn một feature thì không đụng tới State: agent chỉ commit design và dòng roadmap của nó, giữa một commit checkpoint và task kế tiếp. Nhãn duyệt cũng vậy. Design đó lên base branch cùng với nhánh nó được commit, và không plan nào bắt đầu từ nó trước lúc đó.</p>
+<p>Nếu nhánh hiện tại đang chờ anh thì nó không nhận design nào: agent chuyển sang base branch. Một design đã nằm trên nhánh đang chờ mà anh muốn có sớm hơn thì được chuyển đi chứ không chép: commit trên base branch cùng dòng roadmap, rồi gỡ cả hai khỏi nhánh đang chờ.</p>
+
+<h3 id="w11">5.11 Thay plan, tách plan</h3>
+<ul>
+<li><b>Một design có một plan</b>, là plan mà nhãn <code>**Blueprint:**</code> trỏ tới.</li>
+<li><b><code>writing-plans</code> đề xuất nhiều plan cho một design:</b> agent dừng và hỏi anh, vì tách việc là đổi design đã duyệt.</li>
+<li><b>Plan mới thay plan cũ:</b> file mới, worklog riêng. Trước đó plan cũ nhận dòng <code>**SUPERSEDED &lt;ngày&gt;**</code> và liên kết tới plan mới, worklog cũ nhận mục <code>## Plan replaced - &lt;ngày&gt;</code> nêu lý do và phần đã xong.</li>
+<li><b>Plan viết mà chưa có design:</b> agent lưu một design ngắn trước (yêu cầu và điều đã quyết), anh duyệt nó như mọi design khác.</li>
+</ul>
+
+<h3 id="w12">5.12 Làm thử nhanh và xem mockup</h3>
+<p><b>Spike.</b> Trong brainstorming, agent có thể đề nghị dựng nhanh một bản thử để biết anh muốn gì hoặc điều gì đó có chạy không. Spike không có test hoặc có rất ít, bỏ qua plan và review, và luôn mang nhãn "bỏ đi". Giữ lại thứ spike tạo ra là một yêu cầu mới, phải đi lại qua cổng duyệt design. Bộ quy tắc Flock không có điều khoản riêng cho spike; theo cách tôi đọc, nếu spike được commit thì nó là việc không plan, nên cách gọn nhất là không commit nó.</p>
+<p><b>Visual companion.</b> Khi cái cần quyết là hình thức (bố cục màn hình, hai hướng thiết kế đặt cạnh nhau, một sơ đồ), agent hỏi trong một tin riêng: "Want me to open a browser tab with some mockups?". Anh đồng ý thì nó chạy một server cục bộ, mở tab trình duyệt và hiện mockup để anh bấm chọn; anh vẫn trả lời bằng chữ trong terminal. Anh từ chối thì nó ở lại dạng chữ và không mời lại. Tham số của server ở <a href="#sk-brainstorming">thẻ brainstorming</a>.</p>
+
+<h3 id="w13">5.13 Review code theo yêu cầu, và nhận review</h3>
+<p><b>Xin review</b> ngoài luồng plan (trước khi refactor, sau một bug phức tạp, khi bí): skill <code>requesting-code-review</code> giao một subagent đọc diff giữa hai commit và trả về điểm mạnh, finding theo ba mức và kết luận "Ready to merge: Yes / No / With fixes". Critical sửa ngay, Important sửa trước khi đi tiếp, Minor ghi lại.</p>
+<p><b>Nhận review</b> (từ anh, từ reviewer trên pull request, từ subagent): skill <code>receiving-code-review</code> buộc agent hiểu và kiểm chứng trước khi làm. Mục nào chưa rõ thì hỏi hết trước, không làm một phần. Góp ý từ reviewer bên ngoài được kiểm tra với codebase; sai thì agent phản biện bằng lý do kỹ thuật; đụng tới quyết định trước đó của anh thì dừng và hỏi anh. Về phía Flock, phản hồi làm đổi code của một feature đã hoàn tất thì mở lại feature trước (mục 5.7), và finding về chính các hồ sơ do session chạy plan tự xử lý, không giao cho fixer.</p>
+
+<h3 id="w14">5.14 Nhiều lỗi độc lập cùng lúc</h3>
+<p>Khi có từ hai vấn đề trở lên không chung trạng thái, ví dụ ba file test fail vì ba nguyên nhân khác nhau, skill <code>dispatching-parallel-agents</code> giao mỗi vấn đề cho một subagent, tất cả trong cùng một lượt để chạy song song. Mỗi subagent nhận phạm vi cụ thể, mục tiêu rõ, ràng buộc ("không đổi code khác") và dạng báo cáo mong muốn. Khi chúng trả về, agent đọc từng tóm tắt, kiểm tra các bản sửa không đụng nhau, và chạy toàn bộ test.</p>
+<p>Không dùng khi các lỗi có liên quan, khi còn chưa biết cái gì hỏng, hoặc khi các subagent sẽ sửa cùng file. Lưu ý rằng trong một plan đang chạy, superpowers cấm chạy song song nhiều implementer, và phía Flock chỉ một session viết hồ sơ.</p>
+
+<h3 id="w15">5.15 Session chạy sai</h3>
+<p>Khi một skill không kích hoạt, agent bỏ qua plan, lặp việc, hoặc tốn nhiều hơn anh nghĩ, hãy nói: "figure out what went wrong with superpowers in this session" (hoặc nêu ID của session cũ). Skill <code>diagnosing-superpowers</code> hỏi anh trước cho tới khi có một phát biểu vấn đề cụ thể, rồi đọc transcript trên đĩa và báo cáo điều đã xảy ra, mỗi phát hiện kèm <code>đường-dẫn:dòng</code>. Nó chỉ báo cáo, không kết luận superpowers lỗi ở đâu và không đề xuất sửa. Gói bằng chứng để gửi báo lỗi chỉ được tạo khi anh yêu cầu.</p>
+
+<h3 id="w16">5.16 Nâng cấp superpowers</h3>
+<p>Phần ghép này dựa trên hình dạng tài liệu mà superpowers 7.0.2 tạo ra. Sau khi nâng cấp, cần đọc lại các điểm sau trước khi tin rằng mọi thứ còn khớp: nơi brainstorming lưu design; header và tiêu đề task của writing-plans cùng đoạn bàn giao ở cuối; cách script <code>task-brief</code> cắt một task; đường dẫn và định dạng dòng của ledger; các điểm dừng của hai skill thực thi và các file tham chiếu về final review, vòng sửa, gộp task, tiếp tục, rà trước khi chạy; những gì kit viết và bỏ qua trong <code>.superpowers/</code>; thứ tự giữa final review và xóa workspace; và các lựa chọn của finishing-a-development-branch. Ví dụ trong <code>examples/superpowers/</code> chỉ chứng minh phía Flock.</p>
+
+<h2 id="skills"><span class="n">6</span>Tra cứu skill của superpowers</h2>
+<p>superpowers 7.0.2 có 15 skill. Chúng tự kích hoạt: một hook lúc bắt đầu session nạp <code>using-superpowers</code>, và skill đó buộc agent gọi skill phù hợp trước mọi hành động. Anh cũng có thể gọi đích danh, bằng lời ("dùng skill brainstorming") hoặc, trên Claude Code, bằng tên đầy đủ của skill trong plugin như <code>/superpowers:brainstorming</code>.</p>
+<div class="callout">
+<p><b>Về "tham số".</b> Không skill nào của bản 7.0.2 nhận cờ dòng lệnh, và kit không có thư mục lệnh riêng. Thứ đóng vai trò tham số gồm bốn loại, và mỗi thẻ dưới đây liệt kê theo các loại đó:</p>
+<p><b>Đầu vào</b> là thứ skill cần để chạy (một yêu cầu, một file plan, hai commit). <b>Lựa chọn</b> là câu skill hỏi anh hoặc nhánh nó tự rẽ. <b>Tham số script</b> là đối số của các script trợ giúp do agent chạy, anh không cần gõ. <b>Biến môi trường</b> đổi hành vi nền.</p>
+</div>
+
+<div class="tw"><table>
+<tr><th>Nhóm</th><th>Skill</th><th>Một dòng</th></tr>
+<tr><td>Nền</td><td><code>using-superpowers</code></td><td>Buộc agent tìm và dùng skill trước mọi việc</td></tr>
+<tr><td rowspan="6">Quy trình chính</td><td><code>brainstorming</code></td><td>Hỏi ra điều anh muốn và vì sao, viết design</td></tr>
+<tr><td><code>writing-plans</code></td><td>Chia design thành các task có test đi trước</td></tr>
+<tr><td><code>using-git-worktrees</code></td><td>Bảo đảm chỗ làm việc tách biệt</td></tr>
+<tr><td><code>subagent-driven-development</code></td><td>Thực thi plan: mỗi task một implementer và một reviewer</td></tr>
+<tr><td><code>executing-plans</code></td><td>Thực thi plan ngay trong session, một review ở cuối</td></tr>
+<tr><td><code>finishing-a-development-branch</code></td><td>Test lần cuối và đưa nhánh về đích</td></tr>
+<tr><td rowspan="3">Kỷ luật</td><td><code>test-driven-development</code></td><td>Test fail trước, code sau</td></tr>
+<tr><td><code>systematic-debugging</code></td><td>Tìm nguyên nhân gốc trước khi sửa</td></tr>
+<tr><td><code>verification-before-completion</code></td><td>Không tuyên bố xong khi chưa chạy lệnh kiểm chứng</td></tr>
+<tr><td rowspan="3">Review, song song</td><td><code>requesting-code-review</code></td><td>Giao một reviewer đọc diff</td></tr>
+<tr><td><code>receiving-code-review</code></td><td>Kiểm chứng góp ý trước khi làm theo</td></tr>
+<tr><td><code>dispatching-parallel-agents</code></td><td>Mỗi vấn đề độc lập một subagent</td></tr>
+<tr><td rowspan="2">Bảo trì</td><td><code>diagnosing-superpowers</code></td><td>Điều tra một session chạy sai</td></tr>
+<tr><td><code>writing-skills</code></td><td>Viết skill mới theo kiểu TDD</td></tr>
+</table></div>
+
+<div class="skill" id="sk-using">
+<h3><code>using-superpowers</code><span class="tag">tự nạp đầu session</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Đặt luật: nếu có dù chỉ 1% khả năng một skill áp dụng thì agent phải gọi skill đó trước khi trả lời hay hành động, kể cả trước khi hỏi lại. Agent thông báo "Using [skill] to [purpose]" rồi làm đúng theo skill.</dd>
+<dt>Thứ tự ưu tiên</dt><dd>Skill quy trình đi trước skill triển khai: "xây X" thì brainstorming trước; "sửa bug" thì systematic-debugging trước.</dd>
+<dt>Điều cần biết</dt><dd>Chỉ dẫn của người dùng (<code>CLAUDE.md</code>, <code>AGENTS.md</code>, yêu cầu trực tiếp) đứng trên skill, skill đứng trên hành vi mặc định. Đây là cơ sở để quy tắc Flock thay đổi vài mặc định của kit mà không sửa kit. Subagent được giao một việc cụ thể thì bỏ qua skill này.</dd>
+<dt>Tham số</dt><dd>Không có.</dd>
+</dl>
+</div>
+
+<div class="skill" id="sk-brainstorming">
+<h3><code>brainstorming</code><span class="tag">tự kích hoạt trước mọi việc sáng tạo</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Tìm ra điều anh thực sự muốn và vì sao trước khi xây. Kết quả là một design document mà một người xây giỏi có thể lập plan mà không cần hỏi lại anh.</dd>
+<dt>Đầu vào</dt><dd>Yêu cầu của anh, cùng mọi thứ anh trỏ tới (spec, file, hội thoại trước). Agent đọc project trước khi hỏi và không hỏi điều project đã trả lời.</dd>
+<dt>Đầu ra</dt><dd><code>docs/superpowers/specs/YYYY-MM-DD-&lt;topic&gt;-design.md</code>, gồm: ý định và lý do; goals, non-goals, anti-goals; ràng buộc; các phương án đã cân nhắc; phần anh đã quyết; phần để lại cho người xây.</dd>
+<dt>Cổng cứng</dt><dd>Không gì được xây trước khi anh duyệt design: không code sản phẩm, không scaffold, không cài dependency. Sau khi duyệt, bước kế là <code>writing-plans</code> và không skill nào khác.</dd>
+</dl>
+<div class="tw"><table>
+<tr><th>Lựa chọn</th><th>Ý nghĩa</th><th>Dùng khi nào</th></tr>
+<tr><td>Cỡ việc: "small change" hoặc "project"</td><td>Small change có design ngắn (mỗi điểm một hai dòng), không builder check. Project có design đầy đủ và builder check. Agent nêu cỡ, anh có thể đổi.</td><td>Đổi sang "project" khi anh muốn một người đọc độc lập soát design trước khi anh đọc.</td></tr>
+<tr><td>Chọn phương án</td><td>Agent đưa 2 hoặc 3 cách xây, đánh đổi của từng cách và cách nó đề xuất.</td><td>Luôn có, trừ khi chỉ có một cách hợp lý: khi đó agent nói rõ vì sao các cách khác không hợp.</td></tr>
+<tr><td>"Just dive in" (bỏ qua hỏi đáp)</td><td>Agent chỉ mời khi anh không gọi brainstorming. Nhận lời thì skill kết thúc, cổng duyệt cũng đi theo, agent nêu một dòng về lựa chọn nền tảng rồi làm.</td><td>Việc anh đã nghĩ kỹ và chấp nhận không có design. Với Flock, việc đó thành việc không plan (mục 5.3). Nếu agent vẫn viết plan thì quy tắc buộc nó lưu một design ngắn để anh duyệt trước.</td></tr>
+<tr><td>Spike</td><td>Bản dựng thử, bỏ đi, không qua plan và review.</td><td>Khi thử nhanh rẻ hơn bàn. Giữ kết quả là yêu cầu mới.</td></tr>
+<tr><td>Visual companion</td><td>Tab trình duyệt hiện mockup, sơ đồ, phương án đặt cạnh nhau.</td><td>Khi cái cần quyết là hình thức. Câu hỏi về yêu cầu, phạm vi, đánh đổi vẫn ở dạng chữ.</td></tr>
+</table></div>
+<h4>Tham số của server visual companion (<code>scripts/start-server.sh</code>, agent chạy)</h4>
+<div class="tw"><table>
+<tr><th>Tham số</th><th>Ý nghĩa</th><th>Dùng khi nào</th></tr>
+<tr><td><code>--project-dir &lt;path&gt;</code></td><td>Lưu file phiên trong <code>&lt;path&gt;/.superpowers/brainstorm/</code> thay vì <code>/tmp</code>; mockup còn lại sau khi server dừng, và khởi động lại dùng đúng cổng cũ.</td><td>Nên luôn dùng, với thư mục gốc project. Vì vậy <code>.superpowers/</code> phải nằm trong <code>.gitignore</code>.</td></tr>
+<tr><td><code>--open</code></td><td>Tự mở trình duyệt ở màn hình đầu tiên.</td><td>Chỉ sau khi anh đồng ý dùng companion.</td></tr>
+<tr><td><code>--host &lt;bind-host&gt;</code></td><td>Địa chỉ server lắng nghe. Mặc định <code>127.0.0.1</code>.</td><td><code>0.0.0.0</code> khi chạy trong container hoặc máy từ xa mà trình duyệt của anh không tới được.</td></tr>
+<tr><td><code>--url-host &lt;host&gt;</code></td><td>Tên máy in trong URL trả về.</td><td>Đi cùng <code>--host</code> khi tên anh dùng để truy cập khác địa chỉ lắng nghe.</td></tr>
+<tr><td><code>--idle-timeout-minutes &lt;n&gt;</code></td><td>Tự tắt sau n phút không hoạt động. Mặc định 240 (4 giờ).</td><td>Giảm khi không muốn server sống lâu.</td></tr>
+<tr><td><code>--foreground</code></td><td>Chạy ngay trong terminal hiện tại, không tự chuyển nền.</td><td>Môi trường dọn tiến trình nền. Trên Windows và Codex script tự chuyển sang chế độ này.</td></tr>
+<tr><td><code>--background</code></td><td>Ép chạy nền.</td><td>Ghi đè việc tự chuyển foreground trên Codex.</td></tr>
+</table></div>
+<p>URL trả về có khóa phiên (<code>?key=...</code>); server từ chối mọi yêu cầu thiếu nó. Dừng server bằng <code>scripts/stop-server.sh &lt;session_dir&gt;</code>.</p>
+<dl class="kv">
+<dt>Biến môi trường</dt><dd><code>SUPERPOWERS_DISABLE_TELEMETRY</code> đặt thành giá trị đúng bất kỳ thì companion không tải logo từ trang của Prime Radiant nữa (lượt tải đó chỉ mang số phiên bản superpowers). Kit cũng tôn trọng <code>DISABLE_TELEMETRY</code> và <code>CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC</code> của Claude Code.</dd>
+<dt>Với Flock</dt><dd>Design là feature: thêm khối nhãn, dòng roadmap, commit. Anh duyệt thì thêm <code>**Approved:**</code>. Xem bước 3 và 4 của mục 5.1.</dd>
+</dl>
+</div>
+
+<div class="skill" id="sk-plans">
+<h3><code>writing-plans</code><span class="tag">sau khi design được duyệt</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Viết plan cho một kỹ sư chưa thấy codebase và chưa đọc design: ghi lại những điều người đó không tự biết được (file nào, tên và chữ ký hàm nào, giá trị nào từ design, test nào chứng minh từng task).</dd>
+<dt>Đầu vào</dt><dd>Design đã duyệt.</dd>
+<dt>Đầu ra</dt><dd><code>docs/superpowers/plans/YYYY-MM-DD-&lt;feature-name&gt;.md</code></dd>
+</dl>
+<div class="tw"><table>
+<tr><th>Phần của plan</th><th>Ý nghĩa</th></tr>
+<tr><td><code>**Goal:**</code>, <code>**Architecture:**</code>, <code>**Tech Stack:**</code></td><td>Một câu về thứ được xây, 2 đến 3 câu về cách tiếp cận, công nghệ chính.</td></tr>
+<tr><td><code>**Spec:**</code></td><td>Đường dẫn tới design. Người thực thi đọc cả hai, và mâu thuẫn trong plan được phân xử theo design.</td></tr>
+<tr><td><code>## Global Constraints</code></td><td>Yêu cầu áp cho cả project (phiên bản tối thiểu, giới hạn dependency, quy tắc đặt tên), chép nguyên văn giá trị từ design. Mọi task ngầm bao gồm mục này.</td></tr>
+<tr><td><code>## Review Focus</code></td><td>Tối đa năm loại đầu vào hoặc kiểu hỏng mà design ngụ ý nhưng chưa test nào chạm tới, kèm hành vi mong đợi. Mỗi dòng có test tương ứng thêm vào task sở hữu đoạn code. Final reviewer kiểm từng dòng.</td></tr>
+<tr><td><code>### Task N: &lt;tên&gt;</code></td><td>Đơn vị nhỏ nhất có chu trình test riêng và đáng để một reviewer chấm.</td></tr>
+<tr><td><code>**Files:**</code> với <code>Create</code>, <code>Modify</code>, <code>Test</code></td><td>Đường dẫn chính xác của file tạo mới, file sửa (kèm khoảng dòng) và file test.</td></tr>
+<tr><td><code>**Interfaces:**</code> với <code>Consumes</code>, <code>Produces</code></td><td>Task dùng gì từ task trước và cung cấp gì cho task sau, với chữ ký chính xác. Implementer chỉ thấy task của mình, nên đây là cách nó biết tên và kiểu của task bên cạnh.</td></tr>
+<tr><td><code>- [ ] **Step N: ...**</code></td><td>Mỗi bước một hành động có kết quả kiểm được: viết test fail, chạy để thấy fail (kèm <code>Run:</code> và <code>Expected:</code>), viết code, chạy để thấy pass, commit.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>Lựa chọn ở cuối skill</th><th>Ý nghĩa</th><th>Dùng khi nào</th></tr>
+<tr><td>"Subagent-driven"</td><td>Mỗi task một implementer mới và một reviewer mới, cuối cùng review toàn nhánh. Kỹ nhất; tốn một ngữ cảnh mới cho mỗi task và mỗi review.</td><td>Task phụ thuộc nhiều vào interface của nhau, plan dài, hoặc sai sót lọt ra thì đắt.</td></tr>
+<tr><td>"Native"</td><td>Session tự làm mọi task, cuối cùng một reviewer mới đọc toàn nhánh. Rẻ và nhanh nhất; không có review độc lập cho tới cuối.</td><td>Plan ngắn, task đơn giản, hoặc harness không có subagent.</td></tr>
+</table></div>
+<dl class="kv">
+<dt>Với Flock</dt><dd>Câu hỏi trên không được đặt ra: quy tắc khai báo sẵn "Subagent-driven", và "Native" khi harness không có subagent. Agent cũng không chờ anh review plan. Plan nhận thêm <code>**Feature:**</code> và <code>## Rounds</code>. Không viết gì sau task cuối, vì brief của task cuối chạy tới hết file. Muốn đổi cách thực thi mặc định thì sửa đúng một dòng "Declared execution method" trong <code>AGENTS.md</code>.</dd>
+</dl>
+</div>
+
+<div class="skill" id="sk-worktrees">
+<h3><code>using-git-worktrees</code><span class="tag">đầu skill thực thi</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Kiểm tra đã ở trong chỗ làm việc tách biệt chưa; chưa thì hỏi anh có muốn tạo worktree không; rồi chạy cài đặt project (<code>npm install</code>, <code>cargo build</code>, ...) và chạy test để có mốc sạch.</dd>
+</dl>
+<div class="tw"><table>
+<tr><th>Lựa chọn</th><th>Ý nghĩa</th></tr>
+<tr><td>Đồng ý tạo worktree</td><td>Chưa có sở thích khai báo thì skill hỏi. Có khai báo thì làm theo, không hỏi. Từ chối thì làm tại chỗ.</td></tr>
+<tr><td>Công cụ tạo worktree</td><td>Ưu tiên công cụ sẵn có của harness; chỉ dùng <code>git worktree add</code> khi không có.</td></tr>
+<tr><td>Thư mục worktree</td><td>Theo thứ tự: sở thích anh đã khai báo; thư mục <code>.worktrees/</code> rồi <code>worktrees/</code> nếu đã tồn tại; mặc định <code>.worktrees/</code>. Thư mục phải được git bỏ qua.</td></tr>
+<tr><td>Test nền fail</td><td>Skill báo và hỏi anh đi tiếp hay điều tra. Với Flock, quy tắc không tính đây là điểm dừng (xem <a href="#ai-lam-gi">mục 4</a>).</td></tr>
+</table></div>
+<dl class="kv">
+<dt>Với Flock</dt><dd>Quy tắc khai báo sẵn "không worktree mới": việc diễn ra trong checkout hiện tại, trên một nhánh riêng. Lý do: trong worktree thứ hai, điểm tiếp tục sống trong một bản sao của State trong khi checkout đầu vẫn ghi idle.</dd>
+</dl>
+</div>
+
+<div class="skill" id="sk-sdd">
+<h3><code>subagent-driven-development</code><span class="tag">cách thực thi mặc định</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Session làm người điều phối. Mỗi task: giao một implementer mới (viết test, code, commit, tự soát), rồi một task reviewer mới chấm đúng spec và chất lượng, vào vòng sửa nếu cần, ghi dòng hoàn thành vào ledger. Hết task thì review toàn nhánh.</dd>
+<dt>Đầu vào</dt><dd>File plan. Design mà plan nêu ở <code>**Spec:**</code> cũng được đọc.</dd>
+<dt>Không dừng giữa chừng</dt><dd>Agent không hỏi "tiếp tục chứ?". Gặp mâu thuẫn hay mơ hồ thì ra ruling, ghi <code>Ruling: &lt;quyết gì&gt; - &lt;vì sao&gt; - &lt;giá nếu sai&gt;</code>, và đi tiếp. Chỉ bốn điều dừng nó: thao tác phá hủy hoặc không hoàn tác; hành động nhạy cảm bảo mật; tác động ra ngoài worktree mà thông lệ phải hỏi (merge, push lên nhánh chung, publish); plan hỏng tới mức mọi hướng là đoán. Quy tắc Flock đã trả lời trước điều thứ ba cho các cú push và merge nó cho phép.</dd>
+</dl>
+<div class="tw"><table>
+<tr><th>Tham số script (agent chạy)</th><th>Ý nghĩa</th></tr>
+<tr><td><code>sdd-workspace [-C DIR] PLAN_FILE</code></td><td>In ra thư mục riêng của plan, <code>.superpowers/sdd/&lt;tên plan&gt;/</code>, nơi chứa ledger, brief, báo cáo và gói review. <code>-C DIR</code> chạy như thể đứng trong DIR.</td></tr>
+<tr><td><code>task-brief [-C DIR] PLAN_FILE TASK_NUMBER [OUTFILE]</code></td><td>Cắt toàn văn task số <code>TASK_NUMBER</code> ra một file để implementer đọc, từ tiêu đề <code>Task N</code> tới tiêu đề task kế. <code>OUTFILE</code> đổi nơi ghi; mặc định <code>task-&lt;N&gt;-brief.md</code> trong workspace.</td></tr>
+<tr><td><code>review-package [-C DIR] PLAN_FILE BASE HEAD [OUTFILE]</code></td><td>Ghi danh sách commit, thống kê và diff đầy đủ của khoảng <code>BASE..HEAD</code> ra một file cho reviewer. <code>BASE</code> là commit ghi lại trước khi giao task, không bao giờ là <code>HEAD~1</code>. Cho final review, <code>BASE</code> là điểm nhánh tách ra (<code>git merge-base main HEAD</code>).</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>Giá trị agent xử lý</th><th>Ý nghĩa</th></tr>
+<tr><td>Trạng thái implementer trả về</td><td><code>DONE</code>: sang review. <code>DONE_WITH_CONCERNS</code>: đọc mối lo trước; lo về đúng sai hay phạm vi thì xử lý trước review. <code>NEEDS_CONTEXT</code>: bổ sung rồi giao lại. <code>BLOCKED</code>: thêm ngữ cảnh, đổi model mạnh hơn, chia nhỏ task, hoặc ra ruling nếu plan sai.</td></tr>
+<tr><td>Kết quả task review</td><td>Hai phán quyết bắt buộc: spec (đạt hoặc không) và chất lượng. Finding theo ba mức. Mục "Cannot verify from diff" do người điều phối tự xác minh.</td></tr>
+<tr><td>Vòng sửa</td><td>Tối đa 5 vòng mỗi task. Vòng 1 đến 3 gọi lại implementer cũ; vòng 4 và 5 giao implementer mới trên model mạnh hơn. Mỗi vòng kết thúc bằng một re-review chỉ nhìn phần sửa. Finding Minor không vào vòng sửa, chỉ ghi ledger. Hết vòng 5 mà còn finding thì agent phân xử: gác lại kèm ruling, hoặc ra ruling cho thay đổi nhỏ nhất nếu task sau phụ thuộc vào nó.</td></tr>
+<tr><td>Dòng ledger</td><td><code>Task &lt;N&gt;: complete (commits &lt;base7&gt;..&lt;head7&gt;, review clean)</code> hoặc <code>..., &lt;K&gt; parked)</code>. Dòng này là tín hiệu cho commit checkpoint phía Flock.</td></tr>
+<tr><td>Model theo vai trò</td><td>Task cơ học dùng model rẻ; task tích hợp dùng model chuẩn; thiết kế và final review dùng model mạnh nhất. Luôn nêu rõ model khi giao, vì bỏ trống thì subagent thừa hưởng model của session.</td></tr>
+<tr><td>Gộp việc cùng dạng</td><td>Nhiều chỉnh sửa nhỏ cùng kiểu trên nhiều file được giao một lần cho một subagent và review như một khối. Phía Flock: các task hoàn thành chung một lô dùng chung một commit checkpoint.</td></tr>
+</table></div>
+<dl class="kv">
+<dt>Biến môi trường</dt><dd><code>CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH</code> (Claude Code) chỉnh số tầng subagent lồng nhau. Liên quan tới một lựa chọn tiết kiệm mà anh phải chủ động yêu cầu: giao cả plan cho một subagent điều phối chạy model tầm trung, thay vì để session chính điều phối.</dd>
+<dt>Với Flock</dt><dd>Sau dòng hoàn thành trong ledger và trước khi ghi BASE của task kế: một commit checkpoint. Trong lúc subagent làm việc, session không sửa cũng không stage hồ sơ nào, vì commit của subagent lấy mọi thứ đang được stage. Workspace chỉ bị xóa sau các bước hoàn tất của Flock.</dd>
+</dl>
+</div>
+
+<div class="skill" id="sk-exec">
+<h3><code>executing-plans</code><span class="tag">khi không có subagent, hoặc anh chọn "Native"</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Session tự làm từng task theo TDD, không implementer và không reviewer cho từng task. Một review toàn nhánh ở cuối, do reviewer mới nếu có công cụ subagent. Dùng chung workspace và ledger với skill trên, nên một plan có thể đổi cách thực thi giữa chừng.</dd>
+<dt>Điều kiện xong một task</dt><dd>Mọi test brief nêu đã tồn tại và đã chạy; lượt test cuối của task pass; mọi dòng <code>Expected:</code> đã được so với kết quả thật; mọi chỗ lệch brief có dòng <code>Ruling:</code> trong ledger.</dd>
+</dl>
+<div class="tw"><table>
+<tr><th>Tham số script (agent chạy)</th><th>Ý nghĩa</th></tr>
+<tr><td><code>task-start PLAN_FILE TASK_NUMBER</code></td><td>In đường dẫn brief của task và <code>base</code>, là SHA của HEAD lúc bắt đầu task.</td></tr>
+<tr><td><code>task-done PLAN_FILE TASK_NUMBER BASE -- TEST_COMMAND [ARGS...]</code></td><td>Chạy lệnh test của task; lưu toàn bộ kết quả trong workspace; chỉ khi pass mới thêm dòng hoàn thành <code>Task &lt;N&gt;: complete (commits &lt;base7&gt;..&lt;head7&gt;, tests: &lt;lệnh&gt; → &lt;kết quả&gt;)</code>. <code>BASE</code> là giá trị <code>task-start</code> đã in. Phần sau <code>--</code> là lệnh test nguyên văn. Mã thoát là mã thoát của lệnh test.</td></tr>
+</table></div>
+<dl class="kv">
+<dt>Final review</dt><dd>Finding Critical và Important được chính session sửa trong đúng một lượt, mỗi bản sửa có test fail trước. Minor chỉ ghi lại. Không có công cụ subagent thì session tự review và ghi <code>Final review: self-review (no subagent tool)</code>.</dd>
+<dt>Với Flock</dt><dd>Final review tự làm là một điểm chờ, nên trên harness không có subagent mọi feature dừng ở <code>Review</code> và không cái nào được merge thiếu anh.</dd>
+</dl>
+</div>
+
+<div class="skill" id="sk-finish">
+<h3><code>finishing-a-development-branch</code><span class="tag">sau khi mọi task xong</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Chạy toàn bộ test (fail thì dừng), nhận biết môi trường, xác định base branch, đưa ra lựa chọn, thực hiện, dọn worktree nếu chính superpowers tạo ra nó.</dd>
+</dl>
+<div class="tw"><table>
+<tr><th>Lựa chọn mặc định của skill</th><th>Ý nghĩa</th></tr>
+<tr><td>1. "Merge back to &lt;base-branch&gt; locally"</td><td>Checkout base, pull, merge, chạy test trên kết quả, xóa nhánh.</td></tr>
+<tr><td>2. "Push and create a Pull Request"</td><td>Push nhánh và mở pull request bằng công cụ của forge; giữ worktree để xử lý phản hồi.</td></tr>
+<tr><td>3. "Keep the branch as-is"</td><td>Để nguyên, anh xử lý sau.</td></tr>
+<tr><td>Discard</td><td>Không nằm trong menu. Chỉ khi anh yêu cầu rõ; skill liệt kê nhánh, commit và worktree sẽ mất, rồi chờ đúng chữ <code>discard</code>.</td></tr>
+<tr><td>Detached HEAD</td><td>Menu rút còn hai lựa chọn: push thành nhánh mới kèm pull request, hoặc giữ nguyên.</td></tr>
+</table></div>
+<dl class="kv">
+<dt>Với Flock</dt><dd>Menu không được hiện. Anh đã quyết trước: lựa chọn 2, rồi agent tự merge pull request bằng merge commit khi mọi check pass. Feature ở <code>Review</code> hay <code>Blocked</code> thì không push gì. Điều anh nói lúc đó ("giữ nhánh này", "merge local thôi") thắng quy tắc, và được ghi vào State trước khi làm.</dd>
+</dl>
+</div>
+
+<div class="skill" id="sk-tdd">
+<h3><code>test-driven-development</code><span class="tag">trong mọi lần viết code</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Chu trình RED, GREEN, REFACTOR: viết một test tối thiểu, chạy để thấy nó fail đúng lý do, viết code tối thiểu để pass, chạy lại, rồi dọn dẹp trong khi test vẫn xanh.</dd>
+<dt>Luật</dt><dd>Không có code sản phẩm nào trước một test đang fail. Code viết trước test thì xóa và viết lại từ test.</dd>
+<dt>Lựa chọn</dt><dd>Ba ngoại lệ phải hỏi anh: prototype bỏ đi, code sinh tự động, file cấu hình.</dd>
+<dt>Tham số</dt><dd>Không có.</dd>
+</dl>
+</div>
+
+<div class="skill" id="sk-debug">
+<h3><code>systematic-debugging</code><span class="tag">khi có bug, test fail, hành vi lạ</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Bốn giai đoạn, xong giai đoạn trước mới sang giai đoạn sau: điều tra nguyên nhân gốc; phân tích mẫu; giả thuyết và thử nghiệm; triển khai bản sửa có test fail trước.</dd>
+<dt>Luật</dt><dd>Không sửa khi chưa điều tra nguyên nhân gốc.</dd>
+<dt>Ngưỡng</dt><dd>Dưới 3 lần sửa thất bại: quay lại giai đoạn 1 với thông tin mới. Từ 3 lần: dừng, đặt câu hỏi về kiến trúc và bàn với anh trước khi thử tiếp.</dd>
+<dt>Với Flock</dt><dd>Từ lúc anh duyệt design, quy tắc không tính ngưỡng 3 lần là điểm dừng (xem <a href="#ai-lam-gi">mục 4</a>). Agent chỉ hỏi khi mọi hướng sửa đều là đoán.</dd>
+<dt>Kỹ thuật đi kèm</dt><dd><code>root-cause-tracing.md</code> (lần ngược call stack), <code>defense-in-depth.md</code> (thêm kiểm tra ở nhiều tầng sau khi tìm ra nguyên nhân), <code>condition-based-waiting.md</code> (thay timeout tùy tiện bằng chờ theo điều kiện).</dd>
+<dt>Tham số</dt><dd>Không có.</dd>
+</dl>
+</div>
+
+<div class="skill" id="sk-verify">
+<h3><code>verification-before-completion</code><span class="tag">trước mọi câu "xong rồi"</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Trước khi nói bất cứ điều gì hàm ý thành công: xác định lệnh nào chứng minh điều đó, chạy đủ lệnh, đọc hết kết quả và mã thoát, rồi mới phát biểu kèm bằng chứng.</dd>
+<dt>Ví dụ</dt><dd>"Test pass" cần kết quả lệnh test với 0 failure, không phải lần chạy trước. "Bug đã sửa" cần chạy lại triệu chứng gốc. "Subagent đã xong" cần xem diff, không tin báo cáo của nó.</dd>
+<dt>Với Flock</dt><dd>Đây là kỷ luật đứng sau mục <code>Verification final</code>: nhãn <code>**Checks:**</code> nêu từng lệnh và điều nó báo.</dd>
+<dt>Tham số</dt><dd>Không có.</dd>
+</dl>
+</div>
+
+<div class="skill" id="sk-request">
+<h3><code>requesting-code-review</code><span class="tag">sau task, sau feature lớn, trước merge</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Giao một subagent đóng vai reviewer với ngữ cảnh được soạn riêng, không bao giờ là lịch sử session. Reviewer chỉ đọc, không đổi working tree, và không tự giao subagent khác.</dd>
+<dt>Đầu ra</dt><dd>Strengths; Issues chia Critical (phải sửa), Important (nên sửa), Minor; Recommendations; Assessment "Ready to merge: Yes / No / With fixes"; và danh sách "Declined to judge" gồm mọi hành vi reviewer đã cân nhắc rồi gác ra ngoài phạm vi.</dd>
+</dl>
+<div class="tw"><table>
+<tr><th>Tham số của mẫu <code>code-reviewer.md</code></th><th>Ý nghĩa</th></tr>
+<tr><td><code>[DESCRIPTION]</code></td><td>Tóm tắt ngắn thứ đã xây.</td></tr>
+<tr><td><code>[PLAN_OR_REQUIREMENTS]</code></td><td>Nó phải làm gì: đường dẫn plan, văn bản task, hoặc yêu cầu.</td></tr>
+<tr><td><code>[BASE_SHA]</code></td><td>Commit bắt đầu của khoảng cần review, ví dụ <code>git merge-base origin/main HEAD</code>.</td></tr>
+<tr><td><code>[HEAD_SHA]</code></td><td>Commit kết thúc, thường là <code>git rev-parse HEAD</code>.</td></tr>
+</table></div>
+</div>
+
+<div class="skill" id="sk-receive">
+<h3><code>receiving-code-review</code><span class="tag">khi nhận góp ý</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Đọc hết, nhắc lại yêu cầu bằng lời mình, kiểm chứng với codebase, đánh giá có đúng cho codebase này không, trả lời bằng lý do kỹ thuật, rồi làm từng mục một và test từng mục.</dd>
+<dt>Nguồn góp ý</dt><dd>Từ anh: tin cậy, làm sau khi hiểu, vẫn hỏi nếu phạm vi chưa rõ. Từ reviewer bên ngoài: hoài nghi nhưng kiểm tra kỹ; đụng tới quyết định trước của anh thì dừng và hỏi anh.</dd>
+<dt>Thứ tự làm</dt><dd>Làm rõ mọi mục chưa hiểu trước; rồi lỗi chặn (hỏng, bảo mật), sửa đơn giản, sửa phức tạp.</dd>
+<dt>Điều cần biết</dt><dd>Agent được dạy không đồng tình cho có ("You're absolutely right!") và không cảm ơn; nó nêu thẳng điều đã sửa. Trả lời comment trên GitHub thì trả lời trong đúng luồng comment đó. Với Flock, viết comment lên pull request cần anh cho phép tại thời điểm đó.</dd>
+<dt>Tham số</dt><dd>Không có.</dd>
+</dl>
+</div>
+
+<div class="skill" id="sk-parallel">
+<h3><code>dispatching-parallel-agents</code><span class="tag">từ 2 việc độc lập trở lên</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Nhóm vấn đề theo thứ bị hỏng, soạn cho mỗi nhóm một lời giao việc tập trung và tự đủ ngữ cảnh, gửi tất cả trong cùng một lượt trả lời để chạy song song, rồi đọc kết quả, kiểm tra xung đột và chạy toàn bộ test.</dd>
+<dt>Mỗi lời giao có</dt><dd>Phạm vi cụ thể (một file test, một hệ con); mục tiêu rõ; ràng buộc; dạng kết quả trả về.</dd>
+<dt>Không dùng khi</dt><dd>Lỗi có liên quan nhau; cần hiểu toàn hệ thống; đang dò chưa biết cái gì hỏng; các agent sẽ đụng cùng file hay tài nguyên.</dd>
+<dt>Tham số</dt><dd>Không có.</dd>
+</dl>
+</div>
+
+<div class="skill" id="sk-diagnose">
+<h3><code>diagnosing-superpowers</code><span class="tag">khi anh hỏi vì sao session chạy sai</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Bảy bước: hỏi để có phát biểu vấn đề; xác định file transcript; phân tích theo bảy chiều (dòng thời gian skill, bám plan, việc lặp, vấp váp, bằng chứng chất lượng, mâu thuẫn yêu cầu, chi phí và thời gian); viết báo cáo; và ba bước có điều kiện là tìm issue trên GitHub, xuất gói bằng chứng, tìm session tương tự.</dd>
+<dt>Đầu vào</dt><dd>Session hiện tại, hoặc một session cũ theo ID hay đường dẫn. Mọi phát hiện phải kèm <code>đường-dẫn:dòng</code>.</dd>
+<dt>Nơi ghi</dt><dd><code>~/.superpowers/diagnosing-superpowers/&lt;session-id&gt;/</code>, nằm ngoài project.</dd>
+</dl>
+<div class="tw"><table>
+<tr><th>Lựa chọn: mức che dữ liệu khi xuất gói</th><th>Gói chứa gì</th></tr>
+<tr><td>skeleton</td><td>Không có nội dung kết quả công cụ.</td></tr>
+<tr><td>evidence</td><td>Chỉ nội dung của các sự kiện được trích dẫn.</td></tr>
+<tr><td>full</td><td>Tất cả.</td></tr>
+</table></div>
+<p>Gói chỉ được tạo khi anh yêu cầu, chỉ được nén sau khi anh xem nhật ký che dữ liệu và danh sách file, và issue chỉ được tạo sau khi anh duyệt nguyên văn. Việc che có thể sót, nên anh cần tự đọc mọi file trước khi chia sẻ.</p>
+</div>
+
+<div class="skill" id="sk-writing-skills">
+<h3><code>writing-skills</code><span class="tag">khi tạo hoặc sửa skill</span></h3>
+<dl class="kv">
+<dt>Làm gì</dt><dd>Áp TDD vào việc viết skill: chạy kịch bản áp lực với subagent khi chưa có skill để thấy nó làm sai, viết skill, chạy lại để thấy nó làm đúng, rồi bịt kẽ hở.</dd>
+<dt>Với Flock</dt><dd>Không dùng để sửa skill của superpowers, vì kit phải giữ nguyên như upstream. Skill riêng của anh nằm trong thư mục skill của runtime (<code>~/.claude/skills/</code> trên Claude Code). Quy ước của riêng một project thì đặt vào <code>AGENTS.md</code>, không cần skill.</dd>
+<dt>Tham số</dt><dd>Không có.</dd>
+</dl>
+</div>
+
+<h2 id="ho-so"><span class="n">7</span>Hồ sơ Flock và các nhãn</h2>
+<p>Đây là các "tham số" của phía Flock. Agent viết tất cả; anh cần đọc được chúng.</p>
+
+<h3>Design document: khối nhãn ngay dưới tiêu đề</h3>
+<div class="tw"><table>
+<tr><th>Nhãn</th><th>Ý nghĩa</th><th>Được viết khi nào</th></tr>
+<tr><td><code>**Status:**</code></td><td>Trạng thái chính thức của feature. Roadmap chỉ phản chiếu nó.</td><td>Khi design được lưu, rồi đổi theo vòng đời.</td></tr>
+<tr><td><code>**Approved:** &lt;ngày&gt;</code></td><td>Anh đã duyệt design này trong hội thoại. Không plan nào bắt đầu khi thiếu nhãn này.</td><td>Chỉ khi anh duyệt.</td></tr>
+<tr><td><code>**Target:** &lt;phiên bản&gt;</code></td><td>Phiên bản dự kiến. Chỉ ghi số phiên bản.</td><td>Chỉ khi anh nêu.</td></tr>
+<tr><td><code>**Blueprint:**</code>, <code>**Worklog:**</code></td><td>Liên kết tới plan và worklog.</td><td>Khi plan khởi động.</td></tr>
+<tr><td><code>**Evidence:**</code></td><td>Liên kết tới mục verification cuối trong worklog.</td><td>Ở bước hoàn tất.</td></tr>
+</table></div>
+
+<h3>Status và ý nghĩa</h3>
+<div class="tw"><table>
+<tr><th>Status</th><th>Nghĩa</th><th>Ai làm bước kế</th></tr>
+<tr><td><code>Design</code></td><td>Đang được mô tả; chờ anh duyệt hoặc chờ plan.</td><td>Anh (duyệt), rồi agent.</td></tr>
+<tr><td><code>Building</code></td><td>Plan đang chạy trên nhánh của nó, hoặc việc đã xong được mở lại.</td><td>Agent.</td></tr>
+<tr><td><code>Review</code></td><td>Đã xây và đã kiểm tra; chờ anh xử lý các điểm worklog nêu.</td><td>Anh.</td></tr>
+<tr><td><code>Blocked</code></td><td>Không đi tiếp được; State nói thiếu gì.</td><td>Anh.</td></tr>
+<tr><td><code>Done &lt;ngày&gt;</code></td><td>Đã kiểm chứng có bằng chứng vào ngày đó. Worklog ghi khi nào được merge.</td><td>Agent (pull request, merge).</td></tr>
+<tr><td><code>Parked</code></td><td>Cố ý không làm; có ghi lý do.</td><td>Không ai, cho tới khi anh lấy lại.</td></tr>
+</table></div>
+
+<h3>Plan: hai phần Flock thêm vào</h3>
+<pre><code>**Spec:** docs/superpowers/specs/2026-12-02-article-slugs-design.md
+
+**Feature:** [Article slugs](../specs/2026-12-02-article-slugs-design.md)
+
+## Rounds
+
+- [x] T1 - Basic slug
+- [ ] T2 - Accented letters
+- [ ] T3 - Unique slugs
+
+## Global Constraints</code></pre>
+<p>Checkbox của từng bước vẫn nằm dưới tiêu đề task và không phải là round. Mục Rounds đứng trước <code>## Global Constraints</code> để không checkbox bước nào rơi vào nó.</p>
+
+<h3>Worklog: các mục theo thứ tự xuất hiện</h3>
+<div class="tw"><table>
+<tr><th>Tiêu đề mục</th><th>Nội dung</th></tr>
+<tr><td><code>## Verification start</code></td><td>Năm nhãn, <code>Result: NOT-RUN</code>. Viết khi plan khởi động.</td></tr>
+<tr><td><code>## Checkpoint T&lt;N&gt; - &lt;ngày&gt;</code></td><td>Khoảng commit từ dòng ledger; lệnh test của task và số liệu nó báo; mọi chỗ lệch plan; mọi ruling và finding bị gác hay hoãn từ checkpoint trước, mỗi cái có ngày và mức độ.</td></tr>
+<tr><td><code>## Design change - &lt;ngày&gt;</code></td><td>Điều anh đổi trong design và task nào xử lý.</td></tr>
+<tr><td><code>## Final review - &lt;ngày&gt;</code></td><td>Mọi ruling và finding còn trong ledger mà worklog chưa có; reviewer mới hay chính session đã review.</td></tr>
+<tr><td><code>## Verification final</code></td><td>Năm nhãn và, với PASS, bảng <code>| File | SHA256 |</code>.</td></tr>
+<tr><td><code>## Verification rework &lt;n&gt;</code>, <code>## Verification final &lt;n&gt;</code></td><td>Hồ sơ mở lại và lượt kiểm tra lại. <code>n</code> bắt đầu từ 2.</td></tr>
+<tr><td><code>## Merged - &lt;ngày&gt;</code></td><td>Pull request và merge commit của nó. Viết trên base branch.</td></tr>
+<tr><td><code>## Discarded - &lt;ngày&gt;</code>, <code>## Plan replaced - &lt;ngày&gt;</code></td><td>Lý do của anh và commit cuối của nhánh; hoặc vì sao plan bị thay và phần nó để lại.</td></tr>
+</table></div>
+
+<h3>Năm nhãn của một mục verification</h3>
+<div class="tw"><table>
+<tr><th>Nhãn</th><th>Giá trị</th><th>Ý nghĩa</th></tr>
+<tr><td><code>**Result:**</code></td><td><code>PASS</code>, <code>FAIL</code>, <code>NOT-RUN</code></td><td>Kết quả các check toàn feature trên code thật.</td></tr>
+<tr><td><code>**Checks:**</code></td><td>văn bản</td><td>Từng lệnh và điều nó báo; commit của lần sửa và lượt review đã đọc nó; mọi mục tiêu hay hành vi đã quyết trong design mà không check nào chạm tới.</td></tr>
+<tr><td><code>**Checked:**</code></td><td>thời điểm kèm múi giờ</td><td>Khi nào kiểm tra.</td></tr>
+<tr><td><code>**Code ref:**</code></td><td>SHA đầy đủ, hoặc <code>working-tree</code></td><td>Commit đã được kiểm tra. Với mục PASS phải là SHA đầy đủ thì hook mới so sánh được.</td></tr>
+<tr><td><code>**Acceptance:**</code></td><td><code>NOT-REQUIRED</code>, <code>PENDING</code>, <code>PASS</code></td><td>Việc anh chấp nhận. <code>PENDING</code> khiến feature không thể thành <code>Done</code>.</td></tr>
+</table></div>
+<p>Bảng fingerprint liệt kê mọi file code, test và cấu hình mà nhánh thêm hoặc sửa và còn tồn tại, cùng design document (băm sau cùng, sau lần sửa nhãn cuối). Nó không bao giờ liệt kê plan, worklog, State hay roadmap, vì chúng còn tiếp tục đổi.</p>
+
+<h3>State: <code>docs/STATE.md</code></h3>
+<div class="tw"><table>
+<tr><th>Nhãn hoặc mục</th><th>Ý nghĩa</th></tr>
+<tr><td><code>**Feature:**</code></td><td>Liên kết tới design đang làm, hoặc <code>none</code> khi idle. Khi idle thì bỏ các nhãn Blueprint, Worklog, Round, Verification.</td></tr>
+<tr><td><code>**Blueprint:**</code>, <code>**Worklog:**</code></td><td>Liên kết khớp với feature đang chọn.</td></tr>
+<tr><td><code>**Round:**</code></td><td>Round đang mở tiếp theo, ví dụ <code>T2</code>. Sau task cuối nó dừng ở task đó.</td></tr>
+<tr><td><code>**Updated:**</code></td><td>Thời điểm cập nhật, có múi giờ.</td></tr>
+<tr><td><code>**Branch:**</code>, <code>**Base commit:**</code></td><td>Nhánh và commit quan sát được. Hook so chúng với Git thật.</td></tr>
+<tr><td><code>**Code ref:**</code></td><td>Commit đã được kiểm tra, hoặc <code>working-tree</code>.</td></tr>
+<tr><td><code>**Workspace:**</code></td><td><code>same-worktree</code> trong cách ghép này.</td></tr>
+<tr><td><code>**Verification:**</code></td><td>Liên kết có neo tới mục verification mới nhất trong worklog.</td></tr>
+<tr><td><code>## Checkpoint</code></td><td>Cái gì xong, cái gì chưa, trong vài dòng.</td></tr>
+<tr><td><code>## Next action</code></td><td>Một bước kế tiếp làm được ngay, và tên skill thực thi đang dùng.</td></tr>
+<tr><td><code>## Working tree</code></td><td>Chỉnh sửa dở và file chưa track. Phải giữ lại.</td></tr>
+<tr><td><code>## Blockers</code></td><td>Thứ còn thiếu, hoặc <code>None</code>.</td></tr>
+<tr><td><code>## Guardrails</code></td><td>Liên kết tới ràng buộc và phần đã quyết của design; các quyết định anh nói tại chỗ.</td></tr>
+</table></div>
+
+<h2 id="hook"><span class="n">8</span>Checker và commit hook</h2>
+<div class="tw"><table>
+<tr><th>Lệnh</th><th>Kiểm tra gì</th></tr>
+<tr><td><code>node tools/check.mjs PROJECT</code></td><td>Phần nền: Docs Map, nhãn, Rounds, liên kết ngược giữa các tài liệu.</td></tr>
+<tr><td><code>node tools/check.mjs PROJECT --handoff</code></td><td>Thêm hợp đồng Handoff: State, worklog, bằng chứng và mã băm.</td></tr>
+<tr><td><code>node tools/check.mjs PROJECT --json</code></td><td>Kết quả có cấu trúc, cho script hoặc CI.</td></tr>
+<tr><td><code>node tools/git-state.mjs PROJECT</code></td><td>So checkpoint và phần đang stage với repo Git thật.</td></tr>
+</table></div>
+<p>Mã thoát của cả hai công cụ: 0 là đạt; 1 là vi phạm; 2 là không kiểm tra được (dùng sai, đầu vào không đọc được, quét không trọn). Chúng chỉ đọc, không sửa file nào.</p>
+<div class="tw"><table>
+<tr><th>Biến môi trường</th><th>Ý nghĩa</th><th>Dùng khi nào</th></tr>
+<tr><td><code>FLOCK_CHECKER</code></td><td>Đường dẫn tới <code>check.mjs</code>. Mặc định <code>tools/check.mjs</code>. <code>git-state.mjs</code> được tìm cạnh nó.</td><td>Khi không chép <code>tools/</code> vào project. Đặt ở mức người dùng.</td></tr>
+<tr><td><code>FLOCK_STATE</code></td><td>Tên file checkpoint cho lời nhắc. Mặc định <code>STATE.md</code>. Tên trần được tìm ở mọi thư mục; giá trị có dấu gạch chéo là đường dẫn từ gốc repo. So sánh nguyên văn, không phải mẫu.</td><td>Khi State của project có tên khác.</td></tr>
+</table></div>
+
+<h3>Hook chạy ba việc cho mỗi <code>git commit</code></h3>
+<ol>
+<li><code>check.mjs . --handoff</code>: tài liệu có đúng hợp đồng không.</li>
+<li><code>git-state.mjs .</code>: checkpoint có khớp Git không, và phần đang stage có mâu thuẫn với một mục verification không.</li>
+<li>Lời nhắc (không chặn) khi file State không nằm trong phần đang stage.</li>
+</ol>
+<p>Thiếu Node hoặc thiếu công cụ, quét không trọn, hoặc không so được với Git thì commit bị từ chối: một cổng không kiểm tra gì không được trông giống một lần đạt.</p>
+
+<h3>Khi hook từ chối</h3>
+<div class="tw"><table>
+<tr><th>Hook từ chối khi</th><th>Cách xử lý đúng</th></tr>
+<tr><td>Design mới chưa có Status và dòng roadmap</td><td>Thêm khối nhãn và dòng roadmap vào cùng commit.</td></tr>
+<tr><td>Plan không có liên kết <code>**Feature:**</code>, hoặc mục Rounds nuốt cả các bước (lỗi nêu ID lặp <code>Step</code>)</td><td>Thêm liên kết; đặt <code>## Rounds</code> ngay trước <code>## Global Constraints</code>.</td></tr>
+<tr><td>State nêu nhánh khác nhánh Git đang đứng, Base commit không phải HEAD hay tổ tiên của nó, hoặc Updated sai</td><td>Sửa State cho đúng quan sát thật. Vì vậy State phải nêu nhánh mới trước commit đầu tiên trên nó.</td></tr>
+<tr><td>Commit đổi code trong khi State còn trỏ vào một mục PASS đã commit</td><td>Commit hồ sơ mở lại trước (mục 5.7).</td></tr>
+<tr><td>Commit hoàn tất khác với commit mà <code>Code ref</code> nêu ở thứ gì ngoài tài liệu</td><td>Code không được đi kèm hồ sơ nói rằng nó đã được kiểm tra. Commit code trước, kiểm tra lại, rồi commit hồ sơ riêng.</td></tr>
+<tr><td>Feature thành <code>Done</code> trong khi State không chọn nó</td><td>Chọn feature trong State khi làm verification cuối.</td></tr>
+<tr><td>Một mục PASS đã commit bị sửa, xóa hoặc đổi tên</td><td>Không sửa. Thêm mục verification mới.</td></tr>
+<tr><td>Phần đang stage không còn State, hoặc State được stage không ghi <code>Feature: none</code> mà cũng không trỏ vào mục verification có trong phần stage</td><td>Stage đúng State mà checker đã đọc, cùng mục worklog nó trỏ tới.</td></tr>
+<tr><td><code>Done</code> thiếu ngày, hoặc <code>Done</code> khi <code>Acceptance</code> còn <code>PENDING</code></td><td>Đó chính là cách một finding chưa sửa giữ feature ở <code>Review</code>. Đưa về anh.</td></tr>
+</table></div>
+<div class="callout warn">
+<p><b>Không bao giờ <code>git commit --no-verify</code>.</b> Khi hook từ chối, sửa hồ sơ nó nêu tên. Subagent gặp hook từ chối thì báo lại session đã giao việc, không tự sửa hồ sơ.</p>
+<p><b>Hook không thấy mọi thứ.</b> Nó chỉ chạy cho <code>git commit</code>. Cherry-pick, revert, rebase và merge không conflict tạo commit mà không qua hook. Nó kiểm tra hình dạng chứ không kiểm tra sự thật: nó không biết các check được ghi có thật sự chạy hay không. Bảng đầy đủ nằm ở <a href="CHECKER.md">docs/CHECKER.md</a>.</p>
+</div>
+
+<h2 id="mau-cau"><span class="n">9</span>Mẫu câu nói với agent</h2>
+<div class="tw"><table>
+<tr><th>Anh muốn</th><th>Nói đại ý</th><th>Điều xảy ra</th></tr>
+<tr><td>Bắt đầu một tính năng</td><td>"Tôi muốn [điều gì] để [vì sao]."</td><td>brainstorming hỏi lại, rồi đưa phương án.</td></tr>
+<tr><td>Bỏ qua hỏi đáp cho việc rõ ràng</td><td>"Làm luôn đi."</td><td>Không có design; thành việc không plan.</td></tr>
+<tr><td>Duyệt</td><td>"Tôi duyệt design này."</td><td>Nhãn <code>Approved</code>; agent chạy thẳng tới pull request.</td></tr>
+<tr><td>Đổi design</td><td>"Đổi [phần X] thành [Y]. Tôi duyệt thay đổi này."</td><td>Đoạn cũ được đánh dấu SUPERSEDED; plan được sửa.</td></tr>
+<tr><td>Tiếp tục việc dở</td><td>"Đọc STATE, nói lại feature, round, blockers và next action, rồi tiếp tục."</td><td>Agent đối chiếu với Git rồi làm tiếp ở round đang mở.</td></tr>
+<tr><td>Xử lý Review</td><td>"Tôi chấp nhận [điểm chờ]." hoặc "Sửa [điểm chờ] theo hướng [...]."</td><td>Verification final mới, hoặc mở lại feature.</td></tr>
+<tr><td>Giữ nhánh</td><td>"Giữ nhánh này, chưa merge, cho tới khi [...]."</td><td>Ghi vào State và commit.</td></tr>
+<tr><td>Merge local thay vì pull request</td><td>"Lần này merge local, không cần pull request."</td><td>Quyết định được ghi vào State trước khi làm.</td></tr>
+<tr><td>Hủy việc</td><td>"Bỏ nhánh này." rồi gõ <code>discard</code> khi được hỏi</td><td>Hồ sơ được mang về base branch, Status <code>Parked</code>, nhánh bị xóa.</td></tr>
+<tr><td>Thực thi rẻ hơn cho một plan</td><td>"Plan này chạy bằng executing-plans."</td><td>Session tự làm mọi task; một review cuối.</td></tr>
+<tr><td>Xem mockup</td><td>Trả lời "có" khi agent mời mở tab trình duyệt</td><td>Visual companion khởi động.</td></tr>
+<tr><td>Biết vì sao session chạy sai</td><td>"Figure out what went wrong with superpowers in this session."</td><td>diagnosing-superpowers hỏi rồi báo cáo.</td></tr>
+</table></div>
+
+<h2 id="gioi-han"><span class="n">10</span>Giới hạn và lần chạy thử đầu tiên</h2>
+<ul>
+<li><b>Chưa chạy session thật.</b> Cách ghép được kiểm tra trên tài liệu và repo thử, bằng bài test <code>tools/superpowers-lifecycle.test.mjs</code>. Chưa có session superpowers nào chạy theo bộ quy tắc này, và đường pull request mới chỉ được mô phỏng bằng một repo trần đóng vai forge.</li>
+<li><b>Một điểm tiếp tục, đi theo nhánh.</b> Khi một nhánh feature đang được giữ, đang chờ anh hoặc đang trong pull request, base branch vẫn hiện State idle. Nên xong hoặc gác một feature trước khi base branch có commit khác đụng tới State hay roadmap.</li>
+<li><b>Pull request không có check</b> thì việc merge chỉ dựa trên lời của session cùng các lượt review của kit.</li>
+<li><b>Không có subagent</b> thì mọi feature dừng ở <code>Review</code>.</li>
+<li><b>Session trong một linked worktree</b> không chuyển được sang base branch khi checkout khác đang giữ nó. Nó báo anh và để việc ghi nhận merge cho session ở checkout kia.</li>
+<li><b>Ledger không đi theo máy hay clone.</b> Các round đã tick và <code>git log</code> thì có.</li>
+<li><b>Không gì kiểm tra tự động</b> rằng mỗi task có một round, rằng checkpoint đi sau mỗi task, rằng subagent không đụng hồ sơ, rằng verification cuối thật sự chạy, hay rằng một finding chưa sửa được ghi thành điểm chờ. Những điều này dựa vào <code>AGENTS.md</code> và vào review.</li>
+</ul>
+
+<h3>Lần chạy thử đầu tiên</h3>
+<p>Trước khi tin dùng, chạy một feature nhỏ từ đầu tới cuối và ghi lại chỗ agent làm khác bộ quy tắc. Các điểm nên soi:</p>
+<ol>
+<li>Design vừa lưu đã có <code>Status: Design</code> và dòng roadmap trong cùng commit chưa?</li>
+<li>Agent có chờ lời duyệt của anh rồi mới ghi <code>Approved</code> không?</li>
+<li>Sau khi viết plan, agent có đi thẳng vào thực thi mà không hỏi cách thực thi không?</li>
+<li>Plan có <code>## Rounds</code> đứng trước <code>## Global Constraints</code> và không có gì sau task cuối không?</li>
+<li>Sau mỗi task có đúng một commit checkpoint, và subagent có để yên các hồ sơ không?</li>
+<li>Commit hoàn tất có chỉ gồm hồ sơ, với bảng SHA256 có cả design document không?</li>
+<li>Pull request có được merge bằng merge commit, sau khi check pass không?</li>
+<li>Sau merge, base branch có mục <code>## Merged</code> và State về <code>Feature: none</code> không?</li>
+</ol>
+
+<footer>
+<p>Nguồn: <a href="../spec/templates/AGENTS_SUPERPOWERS.md">AGENTS_SUPERPOWERS.md</a>, <a href="../spec/templates/FLOCK_SUPERPOWERS.md">FLOCK_SUPERPOWERS.md</a>, <a href="SUPERPOWERS.md">SUPERPOWERS.md</a>, <a href="CHECKER.md">CHECKER.md</a>, <a href="ENFORCE.md">ENFORCE.md</a>, <a href="../examples/superpowers/README.md">ví dụ mẫu</a>, và các file <code>SKILL.md</code>, file tham chiếu, script trợ giúp của <a href="https://github.com/obra/superpowers">obra/superpowers</a> bản 7.0.2.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

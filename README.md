@@ -17,6 +17,8 @@ Core and Flow remain available without the handoff extension.
 | See an unfinished feature with a real failing check | [Worked example](examples/handoff/README.md) |
 | Run the checks and understand their limits | [Checker reference](docs/CHECKER.md) |
 | Keep agents from skipping the checkpoint | [Enforcement guide](docs/ENFORCE.md) |
+| Run the superpowers skills with Flock as the record | [superpowers guide](docs/SUPERPOWERS.md) |
+| Apply both to a project step by step, with every workflow and skill explained (Vietnamese, HTML) | [Vibe-coding guide](docs/vibe-coding-guide.html) |
 | Test your actual agents with no old chat | [Fresh-agent drill](docs/HANDOFF-DRILL.md) |
 | Consult the previous adoption/migration prompts | [Preserved previous README](ADOPTION.md) |
 
@@ -73,6 +75,13 @@ The base command checks Core/Flow. `--handoff` explicitly selects the stronger
 contract. Exit 0 means the selected document checks passed; 1 is a contract
 violation; 2 is usage trouble or an incomplete scan. Normal checks only read files:
 no Git command, product command, model call, network request or document mutation.
+
+A separate `node tools/git-state.mjs /path/to/project` compares the declared
+checkpoint's branch, base commit and time with the actual repository, and the
+staged changes with the verification record they would be committed under. It
+is the only tool here that runs Git on the inspected project, read-only, and
+the pre-commit template calls it. The self-test runs Git in scratch
+repositories of its own.
 
 A checker pass does not prove product correctness, approval or evidence coverage.
 Hashes only detect changes to listed files. The receiving agent must inspect the
