@@ -530,3 +530,31 @@ another record: a new NOT-RUN or FAIL section still starts a round with code in
 the same commit. Accepted cost: selecting earlier work again after the product
 changed, for example returning to a feature after work on another, takes a new
 verification section.
+
+## v1 draft - fifth review 2026-12-03
+
+- A new or newly selected PASS claim is refused when a file its fingerprints
+  name is not tracked by Git, or differs in the working tree from what is
+  staged. The document check hashes the working tree, so a completion commit
+  could pass both tools while holding other bytes than the ones hashed, and a
+  fresh clone of it then failed `--handoff`.
+- The index is one of the documents a completion must be staged as the document
+  check read it. A Done committed with the roadmap row left unstaged passed.
+- The result line no longer says the staged changes keep the record when the
+  Code ref was not a full SHA and nothing was compared with a commit.
+- The pre-commit template accepts a tool only when `--help` prints its usage,
+  so a tool that exits 0 without starting fails the hook instead of passing it.
+- The superpowers instruction section asks for the Code ref as the full SHA
+  that `git rev-parse HEAD` printed; it promised a refusal that only a full SHA
+  gives. CI also runs Node 26, the version this fork is used with.
+- Removed ADOPTION.md, the preserved pre-extension README, and the Core/Flow
+  examples `minimal` and `full`: nothing on the superpowers path used them, and
+  Git history keeps them. Attribution stays in LICENSE, CHANGELOG.md and the
+  README.
+
+Decision (2026-12-03): a Code ref that is not a full SHA keeps getting a note,
+not a refusal, as `spec/HANDOFF.md` permits `working-tree`; the instruction
+section now asks for the full SHA instead. Rejected for now: treating such a
+claim as naming HEAD, until real sessions show agents writing short SHAs anyway.
+Rejected: hashing the staged blobs of fingerprinted files, which would refuse
+every CRLF checkout that has no `eol=lf` attribute.
