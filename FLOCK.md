@@ -11,7 +11,7 @@ This repository hosts a standard, not a product requiring a fictional roadmap.
 | spec | spec/SPEC.md | What does base Core/Flow require? |
 | extension | spec/HANDOFF.md | What supports document-first handoff? |
 | template | spec/templates/ | What skeleton should new work use? |
-| example | examples/ | What do minimal, full and interrupted handoff look like? |
+| example | examples/ | What do minimal, full, interrupted-handoff and superpowers-paired projects look like? |
 | guide | docs/ | How do I adopt, check and test a fresh agent? |
 | tool | tools/ | What deterministic checks and regression tests exist? |
 | overview | README.md | Where should I start? |

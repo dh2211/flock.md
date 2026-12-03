@@ -1,28 +1,70 @@
 #!/bin/sh
-# Flock pre-commit hook: refuse to commit past a broken document contract,
-# and remind when the checkpoint file is not among the staged changes.
+# Flock pre-commit hook: refuse to commit past a broken document contract, a
+# checkpoint that contradicts the actual Git repository, or staged changes that
+# contradict a committed verification record, and remind when the checkpoint
+# file is not among the staged changes.
 #
 # Install:  cp spec/templates/pre-commit .git/hooks/pre-commit
-# Requires: Node.js and a reachable checker — vendor tools/ into the project
-#           or point FLOCK_CHECKER at a checkout of the standard.
-# For a core-only adoption (no Handoff section), drop the --handoff flag.
+# Requires: Node.js and reachable tools — vendor tools/ into the project
+#           or point FLOCK_CHECKER at check.mjs in a checkout of the standard;
+#           git-state.mjs and the lib/ folder both import are expected beside it.
+# For a core-only adoption (no Handoff section), drop the --handoff flag, the
+# git-state step and "$GIT_STATE" from the list of required tools.
 
 CHECKER="${FLOCK_CHECKER:-tools/check.mjs}"
-STATE_GLOB="${FLOCK_STATE:-STATE.md}"
+GIT_STATE="$(dirname "$CHECKER")/git-state.mjs"
+# The checkpoint file: a bare file name is looked for in any folder, a value
+# with a slash is the path from the repository root.
+STATE_FILE="${FLOCK_STATE:-STATE.md}"
 
-if [ ! -f "$CHECKER" ]; then
-  echo "flock: checker not found at $CHECKER; set FLOCK_CHECKER or vendor tools/" >&2
-  exit 0
-fi
-
-node "$CHECKER" . --handoff || {
-  echo "flock: document checks failed — reconcile STATE.md / worklog first" >&2
+# A missing tool is a failed gate, not a pass: nothing below would be checked.
+if ! command -v node >/dev/null 2>&1; then
+  echo "flock: node not found — commit refused because nothing was checked" >&2
   exit 1
-}
+fi
+for tool in "$CHECKER" "$GIT_STATE"; do
+  if [ ! -f "$tool" ]; then
+    echo "flock: $tool not found — commit refused because nothing was checked; set FLOCK_CHECKER or vendor tools/" >&2
+    exit 1
+  fi
+  # A tool that cannot load, such as one copied without lib/, would exit 1 like a failed check.
+  if ! node "$tool" --help >/dev/null 2>&1; then
+    echo "flock: $tool cannot run — commit refused because nothing was checked; vendor tools/ with its lib/ folder" >&2
+    exit 1
+  fi
+done
 
-staged=$(git diff --cached --name-only)
-if [ -n "$staged" ] && ! printf '%s\n' "$staged" | grep -q "$STATE_GLOB"; then
-  echo "flock: checkpoint file not staged — if progress was made, update STATE.md" >&2
+node "$CHECKER" . --handoff
+case $? in
+  0) ;;
+  1) echo "flock: document checks failed — reconcile STATE.md / worklog first" >&2
+     exit 1 ;;
+  *) echo "flock: document checks could not complete — commit refused because the scan is incomplete" >&2
+     exit 1 ;;
+esac
+
+node "$GIT_STATE" .
+case $? in
+  0) ;;
+  1) echo "flock: checkpoint disagrees with Git, or the staged changes contradict a verification record — correct what the Git state lines above name" >&2
+     exit 1 ;;
+  *) echo "flock: checkpoint could not be compared with Git — commit refused because nothing was checked" >&2
+     exit 1 ;;
+esac
+
+# Paths as they are, not quoted, and compared as text: the name is no pattern.
+staged=$(git -c core.quotePath=false diff --cached --name-only)
+state_staged=no
+while IFS= read -r path; do
+  case "$STATE_FILE" in
+    */*) [ "$path" = "$STATE_FILE" ] && state_staged=yes ;;
+    *)   [ "${path##*/}" = "$STATE_FILE" ] && state_staged=yes ;;
+  esac
+done <<PATHS
+$staged
+PATHS
+if [ -n "$staged" ] && [ "$state_staged" = no ]; then
+  echo "flock: checkpoint file not staged — if progress was made, the session that owns the checkpoint updates $STATE_FILE" >&2
 fi
 
 exit 0

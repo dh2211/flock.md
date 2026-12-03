@@ -3,13 +3,15 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { labels, links, pathValue, rounds, section, statusLabel, tables, visibleLines, vocabulary } from './lib/markdown.mjs';
-import { localRef, reader } from './lib/files.mjs';
-import { checkHandoff } from './lib/handoff.mjs';
+import { readdirSync } from 'node:fs';
+import { labels, links, plain as clean, rounds, section, statusLabel, tables, visibleLines, vocabulary } from './lib/markdown.mjs';
+import { docsMap, isMain, localRef, reader } from './lib/files.mjs';
+import { checkHandoff, hidesRest } from './lib/handoff.mjs';
 
-const clean = s => (s ?? '').replace(/[*`]/g, '').trim();
 const same = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase();
 const headers = ['Item|Target|Status|Docs', 'Item|Status|Docs'];
+// Remote links are never followed, so they are neither readable nor broken.
+const remote = link => /^https?:\/\//i.test(link.trim());
 
 export function check(repo, options = {}) {
   const result = { lines: [], must: [], warnings: [], errors: [], handoff: { enabled: Boolean(options.handoff), issues: [], notes: [], scoped: [] }, metrics: {} };
@@ -20,31 +22,27 @@ export function check(repo, options = {}) {
     if (!errors.length) must.push('FLOCK.md is missing at the repository root (SPEC 1).');
     return result;
   }
+  const hidden = (path, text) => { const problem = hidesRest(text); if (problem) warnings.push(`${path}: ${problem}`); };
+  hidden('FLOCK.md', flock);
   const opening = visibleLines(flock).slice(0, 40);
   const declaration = opening.map(l => /^>\s*flock:\s*([^\s\u00b7|,]+)(?:\s*[\u00b7|,]\s*profile:\s*([\w.-]+))?/i.exec(l)).find(Boolean);
   const profile = declaration?.[2]?.toLowerCase();
   lines.push(`FLOCK.md: ${declaration ? `flock ${declaration[1]}${profile ? ` | profile ${profile}` : ''}` : 'undeclared'}`);
   if (declaration && !/^0\.[123](?:\.\d+)?$/.test(declaration[1])) warnings.push('Unknown spec version: best-effort read, not a version rejection.');
   if (profile && !['core', 'flow'].includes(profile)) warnings.push(`Unknown profile ${profile}: core checks only.`);
-  const map = section(flock, 'Docs Map', 2);
-  const mapTables = tables(map ?? '').filter(t => ['Type', 'Where', 'Answers'].every(c => t.header.map(clean).includes(c)));
-  if (map === undefined || !mapTables.length) must.push('Docs Map must contain a GFM table with Type, Where and Answers (SPEC 2.1).');
+  const map = docsMap(flock);
+  if (!map.declared) must.push('Docs Map must contain a GFM table with Type, Where and Answers (SPEC 2.1).');
   const locations = [], byKind = new Map();
-  for (const table of mapTables) {
-    const h = table.header.map(clean);
-    for (const row of table.rows) {
-      if (row.length !== h.length) { warnings.push('Docs Map: malformed row; no location inferred.'); continue; }
-      let kind = clean(row[h.indexOf('Type')]).toLowerCase();
-      const where = pathValue(row[h.indexOf('Where')]);
-      if (!kind || !where) { warnings.push('Docs Map: empty Type or Where.'); continue; }
-      if (kind === 'blueprints') { kind = 'blueprint'; warnings.push('Legacy blueprints kind read as blueprint; no file renamed.'); }
-      const ref = localRef('FLOCK.md', where);
-      locations.push({ kind, where, ref });
-      if (!ref) { warnings.push(`${kind}: outside the repository or invalid path; not followed: ${where}`); continue; }
-      const list = byKind.get(kind) ?? []; list.push(ref.path); byKind.set(kind, list);
-      const probe = /[*?\[\]{}]/.test(ref.path) ? ref.path.slice(0, ref.path.search(/[*?\[\]{}]/)).replace(/[^/]*$/, '').replace(/\/$/, '') : ref.path;
-      if (probe && !fs.stat(probe)) warnings.push(`${kind}: ${where} does not exist yet; planned location or stale path (SHOULD, not MUST).`);
-    }
+  for (const row of map.rows) {
+    if (row.problem) { warnings.push(row.problem === 'malformed' ? 'Docs Map: malformed row; no location inferred.' : 'Docs Map: empty Type or Where.'); continue; }
+    const { where, ref } = row;
+    let { kind } = row;
+    if (kind === 'blueprints') { kind = 'blueprint'; warnings.push('Legacy blueprints kind read as blueprint; no file renamed.'); }
+    locations.push({ kind, where, ref });
+    if (!ref) { warnings.push(`${kind}: outside the repository or invalid path; not followed: ${where}`); continue; }
+    const list = byKind.get(kind) ?? []; list.push(ref.path); byKind.set(kind, list);
+    const probe = /[*?\[\]{}]/.test(ref.path) ? ref.path.slice(0, ref.path.search(/[*?\[\]{}]/)).replace(/[^/]*$/, '').replace(/\/$/, '') : ref.path;
+    if (probe && !fs.stat(probe)) warnings.push(`${kind}: ${where} does not exist yet; planned location or stale path (SHOULD, not MUST).`);
   }
   metrics.kinds = locations.length;
   lines.push(`Docs Map: ${locations.length} kinds declared`);
@@ -58,6 +56,7 @@ export function check(repo, options = {}) {
         if (docs[kind].has(path)) continue;
         const text = fs.text(path); if (text === undefined) continue;
         const parsed = labels(text);
+        hidden(path, text);
         for (const key of parsed.duplicates) warnings.push(`${path}: duplicate label ${key}; first value retained, not silently overwritten.`);
         docs[kind].set(path, { text, labels: parsed.values, duplicates: parsed.duplicates });
       }
@@ -72,6 +71,7 @@ export function check(repo, options = {}) {
   if (indexLink && !indexRef) warnings.push('Index declares a location outside the repository; no default substituted.');
   if (mappedIndex && indexRef && mappedIndex !== indexRef.path) mismatch('*', 'FLOCK.md', 'Index section and Docs Map index disagree; Index section is authoritative.');
   const indexText = indexRef && fs.text(indexRef.path);
+  if (indexText !== undefined) hidden(indexRef.path, indexText);
   const indexTables = tables(indexText ?? '').filter(t => headers.includes(t.header.join('|')));
   lines.push(`Index: ${indexRef?.path ?? 'undeclared'} - ${indexText === undefined ? 'not found' : 'exists'}`);
   lines.push(`Machine-writable header (SPEC 3.3): ${indexTables.length ? 'present' : 'absent (opt-in)'}`);
@@ -81,12 +81,13 @@ export function check(repo, options = {}) {
     for (const row of table.rows) {
       if (row.length !== table.header.length) { mismatch('*', indexRef.path, 'malformed index row.'); continue; }
       const value = Object.fromEntries(table.header.map((h, i) => [h, row[i]]));
-      const refs = links(value.Docs).map(l => localRef(indexRef.path, l));
+      const refs = links(value.Docs).filter(l => !remote(l)).map(l => localRef(indexRef.path, l));
       const features = [...new Set(refs.filter(Boolean).map(r => r.path).filter(p => docs.feature.has(p)))];
       if (!features.length) mismatch('*', indexRef.path, 'index row has no readable mapped feature link.');
+      // A Docs link has to exist. Only mapped documents are read, so a large
+      // file that a row links to, such as a PDF, does not make the scan incomplete.
       for (const ref of refs) {
-        const s = ref && fs.stat(ref.path);
-        if (!ref || !s?.isFile() || fs.text(ref.path) === undefined) mismatch(features[0] ?? '*', indexRef.path, 'index row contains a broken or unsafe Docs link.');
+        if (!ref || !fs.stat(ref.path)?.isFile()) mismatch(features[0] ?? '*', indexRef.path, 'index row contains a broken or unsafe Docs link.');
       }
       for (const feature of features) {
         const data = docs.feature.get(feature).labels;
@@ -145,12 +146,18 @@ export function exitCode(result) {
   return result.errors.length ? 2 : (result.must.length || result.handoff.issues.length ? 1 : 0);
 }
 
+/** Every test file beside the checker, so a new one cannot be left out of the self-test. */
+export function selfTestFiles() {
+  const here = dirname(fileURLToPath(import.meta.url));
+  return readdirSync(here).filter(name => name.endsWith('.test.mjs')).sort().map(name => resolve(here, name));
+}
+
 function main(args) {
   const usage = 'Usage: node tools/check.mjs <repo> [--handoff] [--json] | --self-test | --help';
   if (args.length === 1 && ['--help', '-h'].includes(args[0])) { console.log(usage); return 0; }
   if (args.length === 1 && args[0] === '--self-test') {
     const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
-    const run = spawnSync(process.execPath, ['--test', resolve(dirname(fileURLToPath(import.meta.url)), 'check.test.mjs')], { stdio: 'inherit', env });
+    const run = spawnSync(process.execPath, ['--test', ...selfTestFiles()], { stdio: 'inherit', env });
     if (run.error) console.error(run.error.message);
     return run.status ?? 2;
   }
@@ -175,4 +182,7 @@ function main(args) {
   return exitCode(result);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));
+// A failure of the checker itself is a check that could not complete, never a failed check.
+if (isMain(import.meta.url)) {
+  try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(`Check incomplete: the checker failed: ${e?.stack ?? e}`); process.exitCode = 2; }
+}

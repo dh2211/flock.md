@@ -25,8 +25,11 @@ then use a fresh agent with no old chat. Do not call document checks a live-agen
 Copy the [FLOCK handoff template](../spec/templates/FLOCK_HANDOFF.md). Adapt the
 [common instructions](../spec/templates/AGENTS.md) and [State](../spec/templates/STATE.md).
 Templates are scaffolding, not finished observations: replace every placeholder.
-For idle/planning work, use Feature none and real state observations; omit active-
-only labels. Seed the declared roadmap with this empty table:
+A project run with the superpowers skills starts from that kit's variants
+instead; see the [superpowers guide](SUPERPOWERS.md).
+For idle/planning work, use Feature none and real state observations; omit
+Blueprint, Worklog, Round and Verification, and keep Code ref (`working-tree`
+is accepted) and Workspace. Seed the declared roadmap with this empty table:
 
 ```markdown
 | Item | Target | Status | Docs |
