@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { accessSync, constants, existsSync, statSync } from 'node:fs';
 import { delimiter, isAbsolute, join, resolve } from 'node:path';
 import { docsMap, isMain, localRef, locationTest, maxFileBytes, reader } from './lib/files.mjs';
-import { declaredState, timestamp } from './lib/handoff.mjs';
+import { declaredState, fingerprintFile, fingerprintTables, timestamp } from './lib/handoff.mjs';
 import { anchorSection, anchoredSections, labels, links, plain, section, statusLabel, vocabulary } from './lib/markdown.mjs';
 
 // Hand-written timestamps are often rounded; allow that, not a different day.
@@ -99,6 +99,12 @@ function gitIn(root) {
   git.tracked = path => {
     const run = raw(['ls-files', '--cached', '-z', '--', `:(top,icase,literal)${path}`]);
     return answered(run) ? run.stdout.toString().split('\0').filter(Boolean) : undefined;
+  };
+  // Of the given paths, the ones the index holds under exactly that name, or with
+  // `--modified --deleted` the ones whose working-tree file differs from the index.
+  git.listed = (paths, ...options) => {
+    const run = raw(['ls-files', '-z', ...options, '--', ...paths.map(path => `:(top,literal)${path}`)]);
+    return answered(run) ? [...new Set(run.stdout.toString().split('\0').filter(Boolean))] : undefined;
   };
   // Paths that differ between a commit and the index.
   git.staged = commit => {
@@ -312,9 +318,20 @@ function stagedRecord(git, { flock, config, head, fs }) {
   const standing = now.evidence !== undefined && passed(verification('HEAD', now.evidence));
   const selected = now.evidence !== undefined && (!was.evidence || where(was.evidence) !== where(now.evidence));
   const round = standing ? ' To start a round, point State at a new verification section instead.' : '';
+  let uncompared = false;
   if (passed(claim) && (!standing || selected)) {
+    // The document check hashed the working tree: the files it fingerprinted are committed as it hashed them.
+    const body = anchorSection(texts.get(`:0:${now.evidence.path}`) ?? '', now.evidence.anchor) ?? '';
+    const files = [...new Set((fingerprintTables(body)[0]?.rows ?? []).map(row => fingerprintFile(now.evidence.path, row[0])?.path).filter(Boolean))];
+    if (files.length) {
+      const held = git.listed(files, '--cached'), differing = git.listed(files, '--modified', '--deleted');
+      if (!held || !differing) return unreadable('Git could not compare the fingerprinted files with the working tree');
+      const parts = [...differing.map(path => `${path} differs from the staged one`), ...files.filter(path => !held.includes(path)).map(path => `${path} is not tracked by Git`)];
+      if (parts.length) issues.push(`${where(now.evidence)} records PASS for files this commit would not hold as they were hashed: ${named(parts)}. Stage the files that were checked, or check the ones that are staged.${round}`);
+    }
     const checked = plain(claim['Code ref']);
-    if (!fullSha(checked, head)) notes.push(`${where(now.evidence)} records PASS for ${checked || 'no Code ref'}, which is not a full commit SHA, so the files in this commit were not compared with a checked commit.`);
+    uncompared = !fullSha(checked, head);
+    if (uncompared) notes.push(`${where(now.evidence)} records PASS for ${checked || 'no Code ref'}, which is not a full commit SHA, so the files in this commit were not compared with a checked commit.`);
     else {
       const known = ancestry(git, checked, 'the Code ref');
       if (known.unreadable) return known;
@@ -345,7 +362,7 @@ function stagedRecord(git, { flock, config, head, fs }) {
     const feature = labels(text).values;
     if (now.feature !== path) { issues.push(`${path}: Status becomes ${plain(feature.Status)} in this commit while ${stagedPath ?? "the staged snapshot"} selects ${now.feature ?? 'no feature'}. A feature is completed while State selects it, so that its evidence is compared with the current files.`); continue; }
     // The document check read the working tree: the completion it passed is the one committed.
-    const read = [...new Set([path, localRef(path, links(feature.Blueprint)[0])?.path, now.evidence?.path, stagedPath].filter(Boolean))];
+    const read = [...new Set([path, localRef(path, links(feature.Blueprint)[0])?.path, now.evidence?.path, stagedPath, index].filter(Boolean))];
     const staged = git.blobs(read.map(p => `:0:${p}`));
     if (typeof staged === 'string') return unreadable(staged);
     const differ = read.filter(p => !same(staged.get(`:0:${p}`), fs.text(p)));
@@ -364,7 +381,7 @@ function stagedRecord(git, { flock, config, head, fs }) {
   }
   // The State this commit records, when the commit changes it, for the comparison with Git.
   const recorded = stagedState !== undefined && stagedState !== committedState ? { path: stagedPath, labels: labels(stagedState).values } : undefined;
-  return { issues, notes, recorded };
+  return { issues, notes, recorded, uncompared };
 }
 
 function main(args) {
@@ -399,7 +416,7 @@ function main(args) {
   record.notes.forEach(note => console.log(`Note: ${note}`));
   if (mismatches.length) console.log('Git state: FAILED. Record what Git reports in the checkpoint; never switch, reset or rewrite Git to match the document.');
   if (record.issues.length) console.log('Git state: FAILED. A verification record stands as committed; never edit it, unstage a record or deselect the feature to get a commit through.');
-  if (!mismatches.length && !record.issues.length) console.log(`Git state: OK (${statePath} agrees with Git on branch, base commit and time${record.skipped ? '' : '; the staged changes keep the verification record'}).`);
+  if (!mismatches.length && !record.issues.length) console.log(`Git state: OK (${statePath} agrees with Git on branch, base commit and time${record.skipped || record.uncompared ? '' : '; the staged changes keep the verification record'}).`);
   return mismatches.length || record.issues.length ? 1 : 0;
 }
 

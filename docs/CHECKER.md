@@ -1,8 +1,8 @@
 # Checker reference
 
 No install step or package dependencies. Node 18.20+ is the compatibility target;
-local execution was verified on Linux with Node 22.16.0, and CI runs the self-test
-and example checks on Linux and Windows with Node 18.20 and 22.
+local execution is verified on Windows with Node 26, and CI runs the self-test
+and example checks on Linux and Windows with Node 18.20, 22 and 26.
 
 | Command | Scope |
 |---|---|
@@ -234,8 +234,8 @@ configuration, and also FLOCK.md, the instruction file and a README.
 | When | The commit is refused if |
 |---|---|
 | The committed State and the staged State point at the same verification section, and its committed Result is PASS | it changes anything but documents |
-| The staged State points at a PASS section whose Code ref is a full SHA, and either its Result becomes PASS in this commit or the committed State pointed elsewhere | that commit is neither HEAD nor one of its ancestors, or the staged snapshot differs from it in anything but documents |
-| The Status of a governed feature becomes a Done label | the staged State does not select that feature, or the staged snapshot does not hold that feature, its blueprint, State or the worklog State points at as the document check read them in the working tree |
+| The staged State points at a PASS section, and either its Result becomes PASS in this commit or the committed State pointed elsewhere | a file its fingerprints name is not tracked by Git or differs in the working tree from what is staged, because the document check hashed the working tree; and, when its Code ref is a full SHA, that commit is neither HEAD nor one of its ancestors, or the staged snapshot differs from it in anything but documents |
+| The Status of a governed feature becomes a Done label | the staged State does not select that feature, or the staged snapshot does not hold that feature, its blueprint, State, the worklog State points at or the index as the document check read them in the working tree |
 | A worklog section's committed Result is PASS | the section is changed, removed or renamed |
 | HEAD holds the State that the committed FLOCK.md declares | the staged snapshot holds no State: the file is removed or left out of the commit, a move is staged without the FLOCK.md that declares the new path, or FLOCK.md as staged declares none |
 | The staged snapshot holds a State | that State neither says `Feature: none` nor points at a verification section that the staged snapshot holds |
@@ -252,7 +252,9 @@ change or before it. A NOT-RUN or FAIL section may still be filled in place, as
 the worklog template does. From the commit that holds it as PASS it stands, and
 a later check appends a new section. A new PASS record whose Code ref is not a
 full commit SHA, such as `working-tree`, an abbreviation or a branch name, gets
-a note instead of the comparison. A governed feature is one that carries
+a note instead of the comparison with a commit, and the result line then does
+not say that the staged changes keep the record. Its fingerprinted files are
+still compared with what is staged. A governed feature is one that carries
 `**Handoff:** v1`, as committed or as staged, or any feature under
 `**Governs:** all`: a label dropped by the commit that completes the feature
 does not release it.

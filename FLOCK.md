@@ -11,11 +11,10 @@ This repository hosts a standard, not a product requiring a fictional roadmap.
 | spec | spec/SPEC.md | What does base Core/Flow require? |
 | extension | spec/HANDOFF.md | What supports document-first handoff? |
 | template | spec/templates/ | What skeleton should new work use? |
-| example | examples/ | What do minimal, full, interrupted-handoff and superpowers-paired projects look like? |
+| example | examples/ | What do interrupted-handoff and superpowers-paired projects look like? |
 | guide | docs/ | How do I adopt, check and test a fresh agent? |
 | tool | tools/ | What deterministic checks and regression tests exist? |
 | overview | README.md | Where should I start? |
-| adoption archive | ADOPTION.md | What were the pre-extension adoption prompts? |
 | changelog | CHANGELOG.md | What changed in the base standard? |
 | extension changelog | HANDOFF-CHANGELOG.md | What changed in optional Handoff v1? |
 

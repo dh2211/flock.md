@@ -27,8 +27,10 @@ for tool in "$CHECKER" "$GIT_STATE"; do
     echo "flock: $tool not found — commit refused because nothing was checked; set FLOCK_CHECKER or vendor tools/" >&2
     exit 1
   fi
-  # A tool that cannot load, such as one copied without lib/, would exit 1 like a failed check.
-  if ! node "$tool" --help >/dev/null 2>&1; then
+  # A tool that cannot load, such as one copied without lib/, would exit 1 like
+  # a failed check, and one that does not start would exit 0 having checked
+  # nothing: only a tool that prints its usage runs.
+  if ! node "$tool" --help 2>/dev/null | grep -q '^Usage:'; then
     echo "flock: $tool cannot run — commit refused because nothing was checked; vendor tools/ with its lib/ folder" >&2
     exit 1
   fi

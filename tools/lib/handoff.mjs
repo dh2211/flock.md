@@ -15,6 +15,19 @@ export function hidesRest(text) {
   return line ? `line ${line} opens an HTML comment or a code fence that never closes, so nothing below it is read.` : undefined;
 }
 
+/**
+ * The repository path a fingerprint File cell names, from the worklog at
+ * `from`. A cell written as a link is decoded; one written as text or code is
+ * the name as it is.
+ */
+export function fingerprintFile(from, cell) {
+  const link = links(cell)[0];
+  return link === undefined ? localRef(from, pathValue(cell), { literal: true }) : localRef(from, link);
+}
+
+/** The File/SHA256 tables of a verification section. */
+export const fingerprintTables = body => tables(body).filter(t => t.header.join('|') === 'File|SHA256');
+
 const present = value => Boolean(value?.trim() && !/^(?:<[^>]+>|[-\u2014]|todo|tbd)$/i.test(value.trim()));
 
 // Names what is repeated, so the author of a long list can find it. The usual
@@ -160,15 +173,13 @@ export function checkHandoff(context) {
     if (!timestamp(plain(v.Checked))) fail(ref.path, 'Checked must be a real ISO timestamp including timezone.');
     if (!['PASS', 'PENDING', 'NOT-REQUIRED'].includes(acceptance)) fail(ref.path, 'Acceptance must be PASS, PENDING or NOT-REQUIRED.');
     if (complete && (result !== 'PASS' || !['PASS', 'NOT-REQUIRED'].includes(acceptance))) fail(from, 'Done requires PASS and no pending acceptance.');
-    const fingerprints = tables(body).filter(t => t.header.join('|') === 'File|SHA256');
+    const fingerprints = fingerprintTables(body);
     if (fingerprints.length > 1) fail(ref.path, 'ambiguous fingerprint tables.');
     const rows = fingerprints[0]?.rows ?? [];
     if ((complete || result === 'PASS') && !rows.length) fail(ref.path, 'PASS needs File/SHA256 fingerprints of the relevant verified files.');
     const seen = new Set();
     for (const row of rows) {
-      // A File cell written as a link is decoded; one written as text or code is the name as it is.
-      const link = links(row[0])[0];
-      const file = link === undefined ? localRef(ref.path, pathValue(row[0]), { literal: true }) : localRef(ref.path, link);
+      const file = fingerprintFile(ref.path, row[0]);
       const expected = row[1]?.replace(/`/g, '').trim();
       if (row.length !== 2 || !file || !/^[0-9a-f]{64}$/i.test(expected ?? '')) { fail(ref.path, 'invalid File/SHA256 row.'); continue; }
       if (seen.has(file.path)) fail(ref.path, `duplicate fingerprint: ${file.path}.`);

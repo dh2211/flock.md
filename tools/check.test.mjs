@@ -862,6 +862,26 @@ test('a record moved to PASS in place is a new claim, and one that names no comm
   // An abbreviation or a ref name is not compared either, and the note says so.
   r.edit('docs/worklog/IMPORT.md', '**Code ref:** working-tree', `**Code ref:** ${first.slice(0, 12)}`); r.set('Code ref', first.slice(0, 12)); r.git('add', 'docs');
   r.expect(0, /records PASS for [0-9a-f]{12}, which is not a full commit SHA, so the files in this commit were not compared/);
+  // Nothing was compared, so the result line does not say the record was kept.
+  r.expect(0, /^(?![\s\S]*the staged changes keep the verification record)/);
+});
+test('a new PASS claim is committed with its fingerprinted files as they were hashed', t => {
+  const r = repository(t); if (!r) return;
+  r.git('add', ...tracked); const first = r.commit(); r.set('Base commit', first);
+  // The fingerprint was taken from the working tree, which holds a change that is not staged.
+  r.write('src/import.mjs', code + '// not staged\n');
+  r.edit('docs/worklog/IMPORT.md', /$/, passRecord('Verification final', first));
+  r.set('Verification', '[Latest](worklog/IMPORT.md#verification-final)'); r.set('Code ref', first); r.git('add', 'docs');
+  r.expect(1, /#verification-final records PASS for files this commit would not hold as they were hashed: src\/import\.mjs differs from the staged one\./);
+  // A fingerprinted file Git does not track is not in the commit at all, whatever the Code ref names.
+  r.write('src/import.mjs', code);
+  r.edit('docs/worklog/IMPORT.md', /(\| \[Parser\]\(\.\.\/\.\.\/src\/import\.mjs\) \| [0-9a-f]{64} \|\n)$/, `$1| [Helper](../../src/helper.mjs) | ${digest} |\n`);
+  r.write('src/helper.mjs', code); r.set('Code ref', 'working-tree'); r.edit('docs/worklog/IMPORT.md', `**Code ref:** ${first}`, '**Code ref:** working-tree'); r.git('add', 'docs');
+  r.expect(1, /records PASS for files this commit would not hold as they were hashed: src\/helper\.mjs is not tracked by Git\./);
+  r.git('add', 'src/helper.mjs'); r.expect(0, /Note: .*not a full commit SHA/);
+  // A record that stands unchanged is not compared again: only a new or newly selected claim is.
+  r.set('Base commit', r.commit(first)); r.write('src/import.mjs', code + '// later, not staged\n'); r.edit('docs/ROADMAP.md', '# Roadmap', '# Work index'); r.git('add', 'docs');
+  r.expect(0, /the staged changes keep the verification record/);
 });
 test('a record may name an earlier commit when only documents changed since', t => {
   const r = repository(t); if (!r) return;
@@ -942,6 +962,10 @@ test('a completion is committed as the document check read it', t => {
   const documents = ['docs/feature/IMPORT.md', 'docs/ROADMAP.md', 'docs/blueprint/IMPORT.md', 'docs/worklog/IMPORT.md'];
   documents.forEach(copy); r.git('add', 'docs');
   r.expect(0, /Git state: OK/);
+  // The index the document check compared with the feature is one of the documents it read.
+  r.edit('docs/ROADMAP.md', '| Done 2026-09-10 |', '| Building |');
+  r.expect(1, /docs\/feature\/IMPORT\.md: Status becomes Done 2026-09-10 in this commit, but the staged snapshot does not hold docs\/ROADMAP\.md as the document check read it\./);
+  r.edit('docs/ROADMAP.md', '| Building |', '| Done 2026-09-10 |');
   // Staged as Done while the working tree, which the document check read, is back at Building.
   const feature = readFileSync(join(r.root, 'docs/feature/IMPORT.md'), 'utf8');
   r.edit('docs/feature/IMPORT.md', /\*\*Status:\*\* Done 2026-09-10\n\*\*Evidence:\*\* .*\n/, '**Status:** Building\n');
@@ -1240,6 +1264,9 @@ test('the pre-commit template refuses with the reason and passes a truthful chec
   refused(/not found — commit refused because nothing was checked/, { ...tools, FLOCK_CHECKER: slashes(join(r.root, 'absent/check.mjs')) });
   // The two tools copied without tools/lib/ cannot load: that is named, not reported as failed checks.
   for (const tool of ['check.mjs', 'git-state.mjs']) copyFileSync(join(here, tool), join(r.root, 'hooks', tool));
+  refused(/hooks\/check\.mjs cannot run — commit refused because nothing was checked/, { ...tools, FLOCK_CHECKER: slashes(join(r.root, 'hooks/check.mjs')) });
+  // A tool that exits 0 without doing anything, as one that does not see itself as the main module does, has not checked anything either.
+  for (const tool of ['check.mjs', 'git-state.mjs']) r.write(`hooks/${tool}`, 'process.exitCode = 0;\n');
   refused(/hooks\/check\.mjs cannot run — commit refused because nothing was checked/, { ...tools, FLOCK_CHECKER: slashes(join(r.root, 'hooks/check.mjs')) });
   rmSync(join(r.root, 'hooks/check.mjs')); rmSync(join(r.root, 'hooks/git-state.mjs'));
   // A file no fingerprint covers passes the document checks; the comparison with the staged changes refuses it.

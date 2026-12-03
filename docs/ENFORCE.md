@@ -33,7 +33,8 @@ This is the only layer that does not depend on the agent remembering anything:
   fails a commit whose staged changes contradict a verification record: code
   under a PASS record the checkpoint still points at, a PASS record that
   becomes PASS, or that the checkpoint comes to point at, in that commit while
-  the commit differs from the one its Code ref names by full SHA, a feature marked Done while not selected or staged otherwise
+  the commit differs from the one its Code ref names by full SHA or does not hold
+  its fingerprinted files as they were hashed, a feature marked Done while not selected or staged otherwise
   than the document check read it, an edit to a committed PASS record, or a
   commit that would no longer hold the committed checkpoint (see
   [staged changes](CHECKER.md#comparing-staged-changes-with-the-verification-record)).
