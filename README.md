@@ -34,11 +34,6 @@ and tested for the pairing.
 | Adopt without moving existing documents | [Adoption guide](docs/ADOPT.md) |
 | See an unfinished feature with a real failing check | [Worked example](examples/handoff/README.md) |
 | Test your actual agents with no old chat | [Fresh-agent drill](docs/HANDOFF-DRILL.md) |
-| Consult the previous adoption/migration prompts | [Preserved previous README](ADOPTION.md) |
-
-ADOPTION.md preserves the previous README verbatim, including its upstream
-references. Those prompts predate this extension. For Handoff v1, use the local
-spec/HANDOFF.md and docs/ADOPT.md, not an upstream version lacking the extension.
 
 ## One fact, one owner
 
