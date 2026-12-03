@@ -16,7 +16,10 @@ state file owns the current resume point. The roadmap mirrors feature status.
 Checkpoint after meaningful progress, before risky work and before handing over.
 Record PASS/FAIL/NOT-RUN against actual code. Do not declare Done with required tests
 or human acceptance pending. Keep the feature selected through final verification;
-only then clear the checkpoint. Do not rewrite old evidence when later code changes.
+only then clear the checkpoint. Do not rewrite old evidence when later code changes:
+once the checkpoint points at a PASS record, add a new verification section and point
+the checkpoint at it before changing code again. Never amend or rebase a commit that a
+record names.
 Transfer real code together with documents; old chat is not required project state.
 
 No private memory service is required. Keep secrets/customer data out of worklogs.
@@ -26,5 +29,6 @@ Before ending any task, verify mechanically:
 - STATE.md Updated, Round and Working tree reflect the real working tree.
 - The worklog holds this session's outcome (PASS, FAIL or NOT-RUN, with evidence).
 - The blueprint's Rounds checkboxes match the rounds actually closed.
-- `node tools/check.mjs <repo> --handoff` exits 0.
+- `node tools/check.mjs . --handoff`, run from the repository root, exits 0.
+  Where `tools/` is not vendored, run the checker that `FLOCK_CHECKER` names.
 Claiming completion without these is a protocol violation, not a shortcut.
