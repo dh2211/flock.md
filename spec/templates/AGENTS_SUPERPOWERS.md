@@ -27,7 +27,11 @@ is pushed, which the owner authorizes in the same way. Nothing here authorizes
 a forced push, a merge past a check that has not passed, a comment on a pull
 request, a deployment or discarding work: each needs the owner's answer at the
 time. Never commit with `--no-verify`: when the commit hook refuses, correct
-the record it names.
+the record it names. A clone does not carry the hook, so before the first
+commit of a session confirm that the file `git rev-parse --git-path
+hooks/pre-commit` names is the Flock pre-commit hook (that command follows
+`core.hooksPath`). If it is missing or another file, commit nothing and tell
+the owner: without it nothing refuses a commit that contradicts the record.
 
 A subagent dispatched for one task - implementer, reviewer or fixer - works from
 the brief it is given. The reading and checkpoint rules above are not its job,

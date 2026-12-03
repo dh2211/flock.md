@@ -575,3 +575,35 @@ every CRLF checkout that has no `eol=lf` attribute.
   review: the final verification asks for the Code ref as a full SHA, and the
   refusal table lists fingerprinted files that are untracked or differ from what
   is staged, and a completion whose documents are not staged as checked.
+
+## v1 draft - seventh review 2026-12-04
+
+- A new or newly selected PASS claim is committed as the document check read
+  it, Done or not: the staged worklog State points at, State, the selected
+  feature, its blueprint and the index must equal the working tree, line
+  endings aside. A stop at `Review` (PASS with acceptance pending) could commit
+  a record with wrong or missing hashes, or a roadmap row nobody checked, and
+  the record was then frozen.
+- Under a standing PASS, a file the section fingerprints that this commit
+  stages, such as the design document, must be staged as the working tree
+  holds it.
+- The feature that the committed State selects stays governed in the commit
+  that completes it and deselects it, label or not.
+- The fingerprint comparison asks Git in parts, so a record listing hundreds of
+  files no longer exceeds the Windows command line and exits 2. A fingerprint
+  in another letter case than Git tracks is named as such, not as untracked.
+- The superpowers instruction section has the session confirm, before its
+  first commit, that the Flock pre-commit hook is installed: a clone does not
+  carry it, and without it nothing refuses a commit.
+- docs/ENFORCE.md links the table of refusals in CHECKER.md instead of
+  restating it.
+
+Decision (2026-12-04): the working tree is read by git-state to confirm that a
+new or newly selected PASS claim, and a completion, is committed as checked.
+This widens the fourth-review decision from completions to PASS claims; a
+commit that makes no PASS claim and completes nothing, such as a code-only
+commit or a FAIL record, is still not compared with the working tree.
+Rejected: having the hook export the index and run the checker on the export.
+With `core.autocrlf=true` and no `eol=lf` attribute the export is CRLF, so a
+commit staged exactly as checked is refused as stale evidence, and the hook
+would run the repository's checkout filters.

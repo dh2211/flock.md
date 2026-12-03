@@ -840,17 +840,17 @@ git commit -m "chore: adopt Flock records with superpowers"</code></pre>
 <tr><td>Design mới chưa có Status và dòng roadmap</td><td>Thêm khối nhãn và dòng roadmap vào cùng commit.</td></tr>
 <tr><td>Plan không có liên kết <code>**Feature:**</code>, hoặc mục Rounds nuốt cả các bước (lỗi nêu ID lặp <code>Step</code>)</td><td>Thêm liên kết; đặt <code>## Rounds</code> ngay trước <code>## Global Constraints</code>.</td></tr>
 <tr><td>State nêu nhánh khác nhánh Git đang đứng, Base commit không phải HEAD hay tổ tiên của nó, hoặc Updated sai</td><td>Sửa State cho đúng quan sát thật. Vì vậy State phải nêu nhánh mới trước commit đầu tiên trên nó.</td></tr>
-<tr><td>Commit đổi code trong khi State còn trỏ vào một mục PASS đã commit</td><td>Commit hồ sơ mở lại trước (mục 5.7).</td></tr>
+<tr><td>Commit đổi code trong khi State còn trỏ vào một mục PASS đã commit, hoặc stage một tài liệu có trong bảng SHA256 của mục đó khác với working tree</td><td>Commit hồ sơ mở lại trước (mục 5.7). Tài liệu thì stage đúng như checker đã băm.</td></tr>
 <tr><td>Commit hoàn tất khác với commit mà <code>Code ref</code> (SHA đầy đủ) nêu ở thứ gì ngoài tài liệu. <code>Code ref</code> không phải SHA đầy đủ thì hook chỉ in một ghi chú và không so được</td><td>Code không được đi kèm hồ sơ nói rằng nó đã được kiểm tra. Commit code trước, kiểm tra lại, rồi commit hồ sơ riêng.</td></tr>
-<tr><td>Một mục PASS mới, hoặc vừa được State trỏ tới, có file trong bảng SHA256 chưa được Git track hoặc khác giữa working tree và phần đang stage</td><td>Checker băm working tree. Stage đúng các file đã kiểm tra, hoặc kiểm tra lại các file đang stage.</td></tr>
-<tr><td>Feature thành <code>Done</code> trong khi State không chọn nó</td><td>Chọn feature trong State khi làm verification cuối.</td></tr>
+<tr><td>Một mục PASS mới, hoặc vừa được State trỏ tới (kể cả khi dừng ở <code>Review</code>), có file trong bảng SHA256 chưa được Git track, được track với chữ hoa/thường khác, hoặc khác giữa working tree và phần đang stage; hoặc phần đang stage không giữ worklog, State, design, plan hay roadmap đúng như checker đã đọc</td><td>Checker đọc và băm working tree. Stage đúng các file đã kiểm tra, hoặc kiểm tra lại các file đang stage.</td></tr>
+<tr><td>Feature thành <code>Done</code> trong khi State không chọn nó, kể cả trong chính commit bỏ chọn nó</td><td>Chọn feature trong State khi làm verification cuối.</td></tr>
 <tr><td>Feature thành <code>Done</code> nhưng phần đang stage không giữ design, plan, State, worklog hoặc roadmap đúng như checker đã đọc</td><td>Stage đúng các tài liệu đã kiểm tra, hoặc kiểm tra lại các tài liệu đang stage.</td></tr>
 <tr><td>Một mục PASS đã commit bị sửa, xóa hoặc đổi tên</td><td>Không sửa. Thêm mục verification mới.</td></tr>
 <tr><td>Phần đang stage không còn State, hoặc State được stage không ghi <code>Feature: none</code> mà cũng không trỏ vào mục verification có trong phần stage</td><td>Stage đúng State mà checker đã đọc, cùng mục worklog nó trỏ tới.</td></tr>
 <tr><td><code>Done</code> thiếu ngày, hoặc <code>Done</code> khi <code>Acceptance</code> còn <code>PENDING</code></td><td>Đó chính là cách một finding chưa sửa giữ feature ở <code>Review</code>. Đưa về anh.</td></tr>
 </table></div>
 <div class="callout warn">
-<p><b>Không bao giờ <code>git commit --no-verify</code>.</b> Khi hook từ chối, sửa hồ sơ nó nêu tên. Subagent gặp hook từ chối thì báo lại session đã giao việc, không tự sửa hồ sơ.</p>
+<p><b>Không bao giờ <code>git commit --no-verify</code>.</b> Khi hook từ chối, sửa hồ sơ nó nêu tên. Clone không mang theo hook: trước commit đầu tiên của mỗi phiên, session kiểm tra file mà <code>git rev-parse --git-path hooks/pre-commit</code> chỉ tới đúng là hook của Flock; thiếu thì không commit và báo anh. Subagent gặp hook từ chối thì báo lại session đã giao việc, không tự sửa hồ sơ.</p>
 <p><b>Hook không thấy mọi thứ.</b> Nó chỉ chạy cho <code>git commit</code>. Cherry-pick, revert, rebase và merge không conflict tạo commit mà không qua hook. Nó kiểm tra hình dạng chứ không kiểm tra sự thật: nó không biết các check được ghi có thật sự chạy hay không. Bảng đầy đủ nằm ở <a href="CHECKER.md">docs/CHECKER.md</a>.</p>
 </div>
 

@@ -100,11 +100,23 @@ function gitIn(root) {
     const run = raw(['ls-files', '--cached', '-z', '--', `:(top,icase,literal)${path}`]);
     return answered(run) ? run.stdout.toString().split('\0').filter(Boolean) : undefined;
   };
-  // Of the given paths, the ones the index holds under exactly that name, or with
-  // `--modified --deleted` the ones whose working-tree file differs from the index.
-  git.listed = (paths, ...options) => {
-    const run = raw(['ls-files', '-z', ...options, '--', ...paths.map(path => `:(top,literal)${path}`)]);
-    return answered(run) ? [...new Set(run.stdout.toString().split('\0').filter(Boolean))] : undefined;
+  // Of the given paths, the ones the index holds under exactly that name with
+  // `['--cached']`, or with `['--modified', '--deleted']` the ones whose
+  // working-tree file differs from the index.
+  // A Windows command line holds about 32 000 characters, so a long list is asked in parts.
+  // With `icase` the names are matched without letter case.
+  git.listed = (paths, options, { icase = false } = {}) => {
+    const found = new Set(), parts = [];
+    for (const path of paths) {
+      const spec = `:(top,${icase ? 'icase,' : ''}literal)${path}`, last = parts.at(-1);
+      if (last && last.size + spec.length < 16000) { last.specs.push(spec); last.size += spec.length + 1; } else parts.push({ specs: [spec], size: spec.length + 1 });
+    }
+    for (const { specs } of parts) {
+      const run = raw(['ls-files', '-z', ...options, '--', ...specs]);
+      if (!answered(run)) return undefined;
+      for (const name of run.stdout.toString().split('\0')) if (name) found.add(name);
+    }
+    return [...found];
   };
   // Paths that differ between a commit and the index.
   git.staged = commit => {
@@ -307,30 +319,55 @@ function stagedRecord(git, { flock, config, head, fs }) {
     issues.push(`${stagedPath} as staged ${now.evidence ? `points at ${where(now.evidence)}, which the staged snapshot does not hold` : 'neither says Feature none nor links a Verification section'}. Stage the State that the document check read, together with the worklog section it points at.`);
   }
 
-  // An unchanged PASS claim covers documents only.
+  // The document check read the working tree, and hashed it for the fingerprints:
+  // what a PASS claim stands on is committed as the check read it.
+  const same = (a, b) => a !== undefined && b !== undefined && a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n');
+  // Of the documents the check read for the selected feature, the ones staged otherwise than the working tree holds them.
+  const unread = (path, text) => {
+    const read = [...new Set([path, path && localRef(path, links(labels(text ?? '').values.Blueprint)[0])?.path, now.evidence?.path, stagedPath, index].filter(Boolean))];
+    const staged = git.blobs(read.map(p => `:0:${p}`));
+    return typeof staged === 'string' ? staged : read.filter(p => !same(staged.get(`:0:${p}`), fs.text(p)));
+  };
+  const claim = now.evidence && verification(':0', now.evidence);
+  const files = !passed(claim) ? [] : [...new Set((fingerprintTables(anchorSection(texts.get(`:0:${now.evidence.path}`) ?? '', now.evidence.anchor) ?? '')[0]?.rows ?? [])
+    .map(row => fingerprintFile(now.evidence.path, row[0])?.path).filter(Boolean))];
+  const hashed = (paths, round) => {
+    if (!paths.length) return undefined;
+    const held = git.listed(paths, ['--cached']), differing = git.listed(paths, ['--modified', '--deleted']);
+    const absent = held && paths.filter(path => !held.includes(path));
+    const anyCase = absent && git.listed(absent, ['--cached'], { icase: true });
+    if (!differing || !anyCase) return unreadable('Git could not compare the fingerprinted files with the working tree');
+    const parts = differing.map(path => `${path} differs from the staged one`);
+    for (const path of absent) {
+      const name = anyCase.find(other => other.toLowerCase() === path.toLowerCase());
+      parts.push(name ? `${path} is tracked as ${name}: write the path in the letter case Git tracks` : `${path} is not tracked by Git`);
+    }
+    if (parts.length) issues.push(`${where(now.evidence)} records PASS for files this commit would not hold as they were hashed: ${named(parts)}. Stage the files that were checked, or check the ones that are staged.${round}`);
+  };
+
+  // An unchanged PASS claim covers documents only, and a fingerprinted one is staged as it was hashed.
   if (was.evidence && now.evidence && where(was.evidence) === where(now.evidence) && passed(verification('HEAD', was.evidence))) {
     const other = product(changed);
     if (other.length) issues.push(`${committedPath} still points at ${where(was.evidence)}, whose Result is PASS, while this commit changes ${named(other)}. A PASS record stands for the files that were checked: record the reopening, a new verification section that State points at, before changing anything else.`);
+    const failed = hashed(files.filter(path => changed.includes(path)), '');
+    if (failed) return failed;
   }
 
   // A PASS claim that this commit makes, or that State points at from this
   // commit on, names the commit that was checked. A record committed while
   // State pointed elsewhere was compared with nothing until it is selected.
-  const claim = now.evidence && verification(':0', now.evidence);
   const standing = now.evidence !== undefined && passed(verification('HEAD', now.evidence));
   const selected = now.evidence !== undefined && (!was.evidence || where(was.evidence) !== where(now.evidence));
   const round = standing ? ' To start a round, point State at a new verification section instead.' : '';
-  let uncompared = false;
+  let uncompared = false, claimUnread;
   if (passed(claim) && (!standing || selected)) {
-    // The document check hashed the working tree: the files it fingerprinted are committed as it hashed them.
-    const body = anchorSection(texts.get(`:0:${now.evidence.path}`) ?? '', now.evidence.anchor) ?? '';
-    const files = [...new Set((fingerprintTables(body)[0]?.rows ?? []).map(row => fingerprintFile(now.evidence.path, row[0])?.path).filter(Boolean))];
-    if (files.length) {
-      const held = git.listed(files, '--cached'), differing = git.listed(files, '--modified', '--deleted');
-      if (!held || !differing) return unreadable('Git could not compare the fingerprinted files with the working tree');
-      const parts = [...differing.map(path => `${path} differs from the staged one`), ...files.filter(path => !held.includes(path)).map(path => `${path} is not tracked by Git`)];
-      if (parts.length) issues.push(`${where(now.evidence)} records PASS for files this commit would not hold as they were hashed: ${named(parts)}. Stage the files that were checked, or check the ones that are staged.${round}`);
-    }
+    const chosen = now.feature ? git.blobs([`:0:${now.feature}`]) : new Map();
+    const unseen = typeof chosen === 'string' ? chosen : unread(now.feature, chosen.get(`:0:${now.feature}`));
+    if (typeof unseen === 'string') return unreadable(unseen);
+    // Reported below unless the feature's completion reports the same documents.
+    if (unseen.length) claimUnread = `${where(now.evidence)} records PASS, but the staged snapshot does not hold ${named(unseen)} as the document check read ${unseen.length > 1 ? 'them' : 'it'}. Stage the documents that were checked, or check the ones that are staged.${round}`;
+    const failed = hashed(files, round);
+    if (failed) return failed;
     const checked = plain(claim['Code ref']);
     uncompared = !fullSha(checked, head);
     if (uncompared) notes.push(`${where(now.evidence)} records PASS for ${checked || 'no Code ref'}, which is not a full commit SHA, so the files in this commit were not compared with a checked commit.`);
@@ -355,21 +392,18 @@ function stagedRecord(git, { flock, config, head, fs }) {
   if (!movedFrom) return unreadable('Git could not pair the staged documents with the ones this commit removes');
   // A feature HEAD governs stays governed in the commit that completes it, and the one State selects is governed while active.
   const governed = text => governsAll || plain(labels(text ?? '').values.Handoff) === 'v1';
-  // The same text, whichever line endings the working tree uses.
-  const same = (a, b) => a !== undefined && b !== undefined && a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n');
   for (const path of features) {
     const text = texts.get(`:0:${path}`), before = texts.get(`HEAD:${movedFrom.get(path) ?? path}`);
     if (text === undefined || !complete(text) || complete(before)) continue;
-    if (now.feature !== path && !governed(text) && !governed(before)) continue;
+    if (now.feature !== path && was.feature !== path && !governed(text) && !governed(before)) continue;
     const feature = labels(text).values;
     if (now.feature !== path) { issues.push(`${path}: Status becomes ${plain(feature.Status)} in this commit while ${stagedPath ?? "the staged snapshot"} selects ${now.feature ?? 'no feature'}. A feature is completed while State selects it, so that its evidence is compared with the current files.`); continue; }
     // The document check read the working tree: the completion it passed is the one committed.
-    const read = [...new Set([path, localRef(path, links(feature.Blueprint)[0])?.path, now.evidence?.path, stagedPath, index].filter(Boolean))];
-    const staged = git.blobs(read.map(p => `:0:${p}`));
-    if (typeof staged === 'string') return unreadable(staged);
-    const differ = read.filter(p => !same(staged.get(`:0:${p}`), fs.text(p)));
-    if (differ.length) issues.push(`${path}: Status becomes ${plain(feature.Status)} in this commit, but the staged snapshot does not hold ${named(differ)} as the document check read ${differ.length > 1 ? 'them' : 'it'}. Stage the documents that were checked, or check the ones that are staged.`);
+    const differ = unread(path, text);
+    if (typeof differ === 'string') return unreadable(differ);
+    if (differ.length) { claimUnread = undefined; issues.push(`${path}: Status becomes ${plain(feature.Status)} in this commit, but the staged snapshot does not hold ${named(differ)} as the document check read ${differ.length > 1 ? 'them' : 'it'}. Stage the documents that were checked, or check the ones that are staged.`); }
   }
+  if (claimUnread) issues.push(claimUnread);
 
   // Evidence stands as recorded.
   for (const path of changed.filter(ofKind('worklog'))) {

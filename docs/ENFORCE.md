@@ -30,14 +30,9 @@ This is the only layer that does not depend on the agent remembering anything:
   or when the checkpoint's Branch, Base commit or Updated disagrees with the
   actual repository (see [git-state](CHECKER.md#comparing-the-checkpoint-with-git)),
   and warns when the checkpoint file is not among the staged changes. It also
-  fails a commit whose staged changes contradict a verification record: code
-  under a PASS record the checkpoint still points at, a PASS record that
-  becomes PASS, or that the checkpoint comes to point at, in that commit while
-  the commit differs from the one its Code ref names by full SHA or does not hold
-  its fingerprinted files as they were hashed, a feature marked Done while not selected or staged otherwise
-  than the document check read it, an edit to a committed PASS record, or a
-  commit that would no longer hold the committed checkpoint (see
-  [staged changes](CHECKER.md#comparing-staged-changes-with-the-verification-record)).
+  fails a commit whose staged changes contradict a verification record; the
+  rules are listed once, in
+  [staged changes](CHECKER.md#comparing-staged-changes-with-the-verification-record).
   After a verified round, the next code change therefore starts with a new
   verification section that the checkpoint points at.
   `FLOCK_CHECKER` points at the checker if `tools/` is not vendored;
