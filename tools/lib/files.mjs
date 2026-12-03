@@ -15,8 +15,11 @@ export const maxFileBytes = 2097152;
 // typed, so a tool reached through a symlink, a junction or an extended-length
 // `\\?\` path must compare real paths in one spelling, or it silently does
 // nothing and exits 0.
+// The prefix is taken off before the real path is asked for: some Node versions
+// cannot resolve a path that still carries it.
+const unprefixed = path => path.replace(/^\\\\\?\\UNC\\/i, '\\\\').replace(/^\\\\\?\\(?=[A-Za-z]:)/, '');
 export function isMain(moduleUrl) {
-  const real = path => toNamespacedPath(realpathSync(path));
+  const real = path => toNamespacedPath(realpathSync(unprefixed(path)));
   try { return real(process.argv[1]) === real(fileURLToPath(moduleUrl)); } catch { return false; }
 }
 

@@ -1207,7 +1207,10 @@ test('tools reached through a symlink or junction still run', t => {
 });
 test('tools reached through an extended-length Windows path still run', t => {
   if (process.platform !== 'win32') { t.skip('Windows path form'); return; }
-  for (const tool of ['check.mjs', 'git-state.mjs']) assert.match(spawnSync(process.execPath, [`\\\\?\\${join(here, tool)}`, '--help'], { encoding: 'utf8', env: gitEnv }).stdout, /Usage/);
+  for (const tool of ['check.mjs', 'git-state.mjs']) {
+    const run = spawnSync(process.execPath, [`\\\\?\\${join(here, tool)}`, '--help'], { encoding: 'utf8', env: gitEnv });
+    assert.match(run.stdout, /Usage/, `${tool}: exit ${run.status}, stderr: ${run.stderr}`);
+  }
 });
 test('the pre-commit template refuses with the reason and passes a truthful checkpoint', t => {
   const r = repository(t); if (!r) return;
