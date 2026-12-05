@@ -24,9 +24,35 @@ yet; see [Limits](#limits).
 | - | State, `docs/STATE.md` | The one resume point |
 | - | roadmap, `docs/ROADMAP.md` | Index mirroring each feature's Status |
 
+## superpowers-plus
+
+[superpowers-plus](https://github.com/dh2211/superpowers-plus) is superpowers
+7.0.2 with added skills and additions to seven of the original skill files. It
+installs in place of superpowers, under the same plugin name; install one of
+the two, never both.
+
+Its additions were read against this guide on 2026-12-05. They leave alone
+everything the pairing rests on: where designs and plans are saved, the plan
+header and its `### Task N: <name>` sections, the ledger and its lines, the
+helper scripts, the stop rules, the final review and the choices that finish a
+branch. Two of them meet a rule here:
+
+- The design document gains a part on how the owner will know the work is
+  done. That is the acceptance criteria the feature already owns.
+- The added skills that keep notes each defer to the project's record rules.
+  Under this guide they write to the worklog, the design document and State,
+  and create no handoff, ticket or journal file.
+
+Its checksum test fails when any other original file differs from 7.0.2. The
+changed files and the reason for each are listed in its
+`docs/plus/ORIGINAL-SKILLS-REVIEW.md`. No session has run under this pairing
+either.
+
 ## Set up a project
 
-1. Install superpowers as published. Do not edit its skills, scripts or hooks.
+1. Install superpowers as published, or
+   [superpowers-plus](#superpowers-plus) in its place. Do not edit the
+   installed skills, scripts or hooks.
 2. Copy [FLOCK_SUPERPOWERS.md](../spec/templates/FLOCK_SUPERPOWERS.md) to
    `FLOCK.md`. Seed the roadmap and an idle State as the
    [adoption guide](ADOPT.md#fresh-project) describes.

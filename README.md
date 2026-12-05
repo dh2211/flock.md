@@ -8,7 +8,8 @@ the approved scope, the round list, the evidence, and the one checkpoint a fresh
 agent resumes from. A read-only checker and a Git commit gate refuse a commit
 that contradicts that record.
 
-The kit is used exactly as published; every adaptation lives on the Flock side,
+The kit is used exactly as installed (superpowers as published, or
+[superpowers-plus](docs/SUPERPOWERS.md#superpowers-plus)); every adaptation lives on the Flock side,
 in the Docs Map, the instruction section, one checker option and the commit
 hook. No memory server, vector database, agent SDK or cloud account is
 required.
