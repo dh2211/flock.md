@@ -48,6 +48,32 @@ changed files and the reason for each are listed in its
 `docs/plus/ORIGINAL-SKILLS-REVIEW.md`. No session has run under this pairing
 either.
 
+## Hermes: planner, generator, evaluator
+
+[hermes-workspace](https://github.com/dh2211/hermes-workspace) deploys this
+pairing on Hermes Agent as three profiles joined by a Hermes Kanban board. Its
+[three-repository page](https://github.com/dh2211/hermes-workspace/blob/main/docs/THREE-REPOS.md)
+says which repository owns what. The rules of this guide hold there as follows:
+
+| Rule here | On Hermes |
+|---|---|
+| The session that runs the plan writes every record | Only the `generator` profile writes the plan, the worklog, State and the roadmap Status. The `planner` writes the design document and its roadmap row; the `evaluator` writes nothing in the repository |
+| The owner approves the design document and nothing after it | Unchanged. The `planner` holds the design conversation; a business brief is input, not approved scope |
+| One round per plan task, verification `NOT-RUN` until the end | Unchanged. The `evaluator` accepts the plan's acceptance criteria before any code is written, on the `Plan:` card |
+| One PASS entry after the final review and full verification | The `evaluator` uses the running application and reports on the `Build:` card. The `generator` records that report as evidence in the worklog on the `Ship:` card, commits and pushes it, then opens the pull request |
+| A finding left unfixed stops the feature at `Review` | A build the `evaluator` returned three times is blocked for the owner; the feature stays `Building` or `Review`, never `Done` |
+| A fresh session resumes from State | Every card starts a fresh Hermes session that reads `AGENTS.md`, `FLOCK.md` and `docs/STATE.md` first. Hermes runs no superpowers session-start hook, so the profile instructions name each skill to load |
+| One process kit per project | The `planner` and `generator` load superpowers-plus only; the `evaluator` loads none of it and grades with its own two skills |
+
+The Kanban card carries hand-offs and verdicts between profiles. It is not a
+Flock record: what must survive is copied into the worklog by the `generator`.
+
+`flock-init` in hermes-workspace applies [Set up a project](#set-up-a-project)
+from a checkout of this repository pinned in its `workspace.json`.
+
+No feature has been run through this arrangement with a model. hermes-workspace
+lists what was and was not run in its `docs/VERIFIED.md`.
+
 ## Set up a project
 
 1. Install superpowers as published, or
