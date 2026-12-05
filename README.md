@@ -25,6 +25,7 @@ and tested for the pairing.
 | Need | Read |
 |---|---|
 | Set up a project that runs superpowers with Flock as the record | [superpowers guide](docs/SUPERPOWERS.md) |
+| Run the pairing on Hermes Agent with planner, generator and evaluator profiles | [Hermes section](docs/SUPERPOWERS.md#hermes-planner-generator-evaluator), deployed by [hermes-workspace](https://github.com/dh2211/hermes-workspace) |
 | Apply both to a project step by step, with every workflow and skill explained (Vietnamese, HTML) | [Vibe-coding guide](docs/vibe-coding-guide.html) |
 | See a feature recorded in the document shapes of the superpowers skills | [superpowers example](examples/superpowers/README.md) |
 | Copy the instruction section and the FLOCK.md for the pairing | [AGENTS_SUPERPOWERS.md](spec/templates/AGENTS_SUPERPOWERS.md), [FLOCK_SUPERPOWERS.md](spec/templates/FLOCK_SUPERPOWERS.md) |
